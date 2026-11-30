@@ -17,6 +17,7 @@
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2ea44f">
   <img alt="63 tests" src="https://img.shields.io/badge/tests-63%20passing-2ea44f">
   <img alt="Idle CPU" src="https://img.shields.io/badge/idle%20CPU-~0.3%25-blue">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-yellow"></a>
 </p>
 
 <p align="center">
@@ -47,6 +48,7 @@ Touch Bar get a floating desktop companion instead.
 - [Development](#development)
 - [Limitations](#limitations)
 - [Troubleshooting](#troubleshooting)
+- [License](#license)
 
 ## Highlights
 
@@ -458,3 +460,7 @@ log stream --predicate 'subsystem == "dev.aster.companion"' --level debug
 | `screencapture -b` gives a black image | The Touch Bar turns off after a minute without input. Touch the keyboard. |
 | Permissions keep resetting | Ad-hoc signing changes on every build. See the tip in [Quick start](#quick-start). |
 | Start fresh | Quit Aster and delete `~/Library/Application Support/Aster/`. |
+
+## License
+
+Aster is released under the [MIT License](LICENSE): use it, change it, share it, just keep the copyright notice.
