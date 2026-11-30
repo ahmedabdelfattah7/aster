@@ -1,4 +1,5 @@
 import AppKit
+import AsterAlerts
 import AsterAnimation
 import AsterAwareness
 import AsterBehavior
@@ -21,6 +22,7 @@ final class Companion {
 
     private(set) var touchBar: TouchBarSurface?
     private(set) var floating: FloatingSurface?
+    private(set) var alerts: AlertsController?
     private var statusMenu: StatusMenu?
     private let hotKeys = HotKeys()
     private var settingsWindow: SettingsWindowController?
@@ -61,6 +63,11 @@ final class Companion {
 
         statusMenu = StatusMenu(companion: self)
         configureSurfaces()
+        let alerts = options.alertsDirectory.map {
+            AlertsController(companion: self, directory: URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath))
+        } ?? AlertsController(companion: self)
+        self.alerts = alerts
+        alerts.start()
         configureAwareness()
         configureHotKeys()
 
@@ -139,6 +146,7 @@ final class Companion {
             touchBar?.popOutEnabled = settings.touchBarPopOut
             touchBar?.autoCollapseAfter = settings.touchBarAutoCollapse
             touchBar?.showEscButton = settings.touchBarEscButton
+            touchBar?.pinned = settings.touchBarPinned
         } else if let surface = touchBar {
             surface.uninstall()
             touchBar = nil
@@ -228,6 +236,7 @@ final class Companion {
         let now = Date()
         idleSeconds = ActivityMonitor.idleSeconds()
         dispatch(engine.tick(now: now, idleSeconds: idleSeconds))
+        alerts?.tick(now: now)
 
         if settings.awarenessEnabled && settings.browserAwareness,
            now.timeIntervalSince(lastBrowserPeek) >= 6,
@@ -266,6 +275,42 @@ final class Companion {
 
     func interact(_ interaction: Interaction) {
         dispatch(engine.interact(interaction, now: Date()))
+    }
+
+    // MARK: - Alerts
+
+    /// An alert (or one of its re-appearances) is due right now.
+    func alertShown(_ inst: AlertInstance, showIndex: Int) {
+        animators.forEach { $0.apply(.perform(.wave)) }
+        touchBar?.setAlert(alerts?.top)
+        touchBar?.presentAlert(for: alerts?.config.showOnTouchBarSeconds ?? 60)
+        if touchBar == nil {
+            floating?.apply(.say(Speech("⏰ " + inst.alert.label, style: .reminder, duration: 30)))
+        }
+        statusMenu?.rebuild()
+        wakeFrameRate()
+    }
+
+    func alertDone(_ inst: AlertInstance) {
+        for animator in animators {
+            animator.apply(.flash(.happy, seconds: 2))
+            animator.apply(.perform(.nod))
+            animator.apply(.burst(.sparkles))
+        }
+        if floating?.animator.speech?.style == .reminder { floating?.apply(.stopSpeaking) }
+        statusMenu?.rebuild()
+        wakeFrameRate()
+    }
+
+    func openAlertsFile() {
+        guard let url = alerts?.alertsFile.url else { return }
+        alerts?.alertsFile.ensureExists()
+        NSWorkspace.shared.open(url)
+    }
+
+    func openPhrasesFile() {
+        guard let url = alerts?.phrasesFile?.url else { return }
+        NSWorkspace.shared.open(url)
     }
 
     private func animatorEvent(_ event: AnimatorEvent) {

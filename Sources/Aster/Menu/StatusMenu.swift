@@ -54,6 +54,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(header)
         menu.addItem(.separator())
 
+        if let alert = c.alerts?.top {
+            menu.addItem(action("✓ Done: \(alert.alert.label)") { c.alerts?.done() })
+            menu.addItem(.separator())
+        }
         menu.addItem(action("Say Something", key: " ", mods: [.control, .option]) { c.interact(.nextSentence) })
 
         let remind = NSMenu()
@@ -107,6 +111,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         if c.touchBar != nil {
             menu.addItem(action("Open Touch Bar Stage", key: "t", mods: [.control, .option]) { c.touchBar?.expand(auto: false) })
+            menu.addItem(toggle("Keep Stage Open", on: s.touchBarPinned) { c.settingsStore.update { $0.touchBarPinned.toggle() } })
         }
         menu.addItem(toggle("Floating Companion", on: c.floating != nil, key: "f", mods: [.control, .option]) { c.toggleFloating() })
         if c.floating != nil {
@@ -119,6 +124,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(action("Open Notes File", key: "n", mods: [.control, .option]) { c.openNotes() })
         menu.addItem(action("Reveal Notes in Finder") { c.revealNotes() })
         menu.addItem(action("Reload Notes") { c.reloadNotes() })
+        menu.addItem(action("Open Alerts File") { c.openAlertsFile() })
+        menu.addItem(action("Open Phrases File") { c.openPhrasesFile() })
         menu.addItem(.separator())
         menu.addItem(action("Settings…", key: ",", mods: [.command]) { c.openSettings() })
         menu.addItem(action("Quit Aster", key: "q", mods: [.command]) { NSApp.terminate(nil) })

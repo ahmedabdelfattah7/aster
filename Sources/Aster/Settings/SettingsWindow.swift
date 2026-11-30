@@ -138,6 +138,7 @@ struct SettingsView: View {
                         Toggle("Pop out the stage when Aster talks", isOn: $store.settings.touchBarPopOut)
                         Stepper("Fold the stage after \(Int(store.settings.touchBarAutoCollapse)) s idle",
                                 value: $store.settings.touchBarAutoCollapse, in: 10...300, step: 5)
+                        Toggle("Keep the stage open (alerts & phrases always visible)", isOn: $store.settings.touchBarPinned)
                         Toggle("Show an Esc key on the stage (needs Accessibility)", isOn: $store.settings.touchBarEscButton)
                         if store.settings.touchBarEscButton && !model.accessibility {
                             Button("Open Accessibility Settings…") { Permissions.openAccessibilitySettings() }

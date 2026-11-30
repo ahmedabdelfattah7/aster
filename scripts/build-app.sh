@@ -35,6 +35,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Aster"
 cp "$ROOT/Support/Info.plist" "$APP/Contents/Info.plist"
+cp "$ROOT"/Support/defaults/*.json "$APP/Contents/Resources/"   # first-run alerts.json & phrases.json
 
 echo "▸ Drawing the app icon"
 ICONSET="$ROOT/build/AppIcon.iconset"

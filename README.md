@@ -15,7 +15,7 @@
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
   <img alt="Touch Bar" src="https://img.shields.io/badge/Touch%20Bar-native-D97757">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2ea44f">
-  <img alt="63 tests" src="https://img.shields.io/badge/tests-63%20passing-2ea44f">
+  <img alt="82 tests" src="https://img.shields.io/badge/tests-82%20passing-2ea44f">
   <img alt="Idle CPU" src="https://img.shields.io/badge/idle%20CPU-~0.3%25-blue">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-yellow"></a>
 </p>
@@ -41,6 +41,7 @@ Touch Bar get a floating desktop companion instead.
 - [Meet Aster](#meet-aster)
 - [Using Aster](#using-aster)
 - [Your notes file](#your-notes-file)
+- [Alerts & phrases](#alerts--phrases)
 - [Screen awareness & privacy](#screen-awareness--privacy)
 - [Configuration](#configuration)
 - [Shell hook & URL scheme](#shell-hook--url-scheme)
@@ -59,6 +60,7 @@ Touch Bar get a floating desktop companion instead.
 | 👀 **Watches you work, privately** | Reacts to Xcode, Android Studio, VS Code, Terminal, Spotify, Zoom… using only the frontmost app's bundle ID. No screenshots, no network. |
 | ⏱ **Looks after you** | Break reminders after 1, 2 and 3 hours of real coding time. Naps when you step away and stretches when you're back. |
 | 📝 **Your notes, your voice** | A plain Markdown file of reminders, jokes and quotes, with `@every 30m` and `@at 9:45` schedules. Check off a `[ ]` task and Aster celebrates. Edits reload instantly. |
+| ⏰ **Alerts you can trust** | Timed alerts from a JSON file, such as medicine, daily goals or water. Each one shows a colored banner with a **Done** button on the Touch Bar and sends a macOS notification with sound. It re-appears every 15 min until done, up to 4 times. Encouraging phrases rotate in between. |
 | 🧪 **Test & build feedback** | An optional zsh hook: `flutter test` goes green → confetti on your Touch Bar. |
 | 🤫 **Never annoying** | Quiet hours, Do Not Disturb, meeting mode, an hourly speech budget, per-reaction cooldowns, and no pop-ups while you're typing. |
 | 🪶 **Featherweight** | Native Swift with zero dependencies. ~0.3% CPU at rest, ~14 MB memory, a 2 MB app. |
@@ -247,6 +249,105 @@ Placeholders: `{duration}` · `{task}` · `{minutes}`
 Want the file somewhere else, like your dotfiles or a synced notes vault? Use **Settings → Notes →
 Choose Another File…**.
 
+## Alerts & phrases
+
+Your own timed alerts, from a JSON file you can edit without touching code. Everything runs on your
+Mac with timers. There are no network calls and no AI calls.
+
+<p align="center"><img src="docs/touchbar-alert.png" alt="An alert on the Touch Bar with a Done button" width="100%"></p>
+
+**When an alert is due:**
+
+1. The Touch Bar stage pops open with a **colored banner** and a green **Done ✓** button.
+2. A **macOS notification with sound** appears. It has its own **Done ✓** button too.
+3. If you don't press Done, it **re-appears every 15 minutes, at most 4 times**, then stops. The
+   banner shows which re-appearance it is (`2/4`).
+4. It **never carries into the next dose**: alerts in the same `group` never overlap, so a newer one
+   replaces an older one that wasn't dismissed.
+
+Press Done on the Touch Bar, in the notification, from the menu bar (**✓ Done: …**), or with
+`open -g aster://alerts/done`.
+
+Between alerts, a phrase from `phrases.json` rotates every 60 seconds next to Aster. Tap it to get
+the next one.
+
+### alerts.json
+
+The file lives at `~/Library/Application Support/Aster/alerts.json`. Open it from **menu → Open
+Alerts File**. Aster reloads it as soon as you save. If an edit breaks the JSON, Aster keeps the last
+good version and logs the error.
+
+```json
+{
+  "timezone": "Africa/Cairo",
+  "repeatEveryMinutes": 15,
+  "maxRepeats": 4,
+  "showOnTouchBarSeconds": 60,
+  "phrasesFile": "phrases.json",
+  "rotatePhrasesEverySeconds": 60,
+  "alerts": [
+    { "id": "meds-heads-up", "label": "Medicine in 10 minutes", "time": ["09:50", "21:50"],
+      "days": "daily", "color": "#F5A524", "priority": 2, "group": "meds", "enabled": true },
+    { "id": "meds-morning", "label": "Morning medicine 💊", "time": "10:00",
+      "days": "daily", "color": "#E5484D", "priority": 3, "group": "meds", "enabled": true },
+    { "id": "arrived-at-work", "label": "وصلت الشغل؟", "every": 60, "from": "08:00", "to": "12:00",
+      "days": ["sun", "mon", "tue", "wed", "thu"], "doneEndsDay": true, "enabled": true },
+    { "id": "water", "label": "اشرب مياه 💧", "every": 15, "from": "09:00", "to": "22:00",
+      "days": "daily", "color": "#3E9BFF", "enabled": true }
+  ]
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `id` | a unique name |
+| `label` | what the banner and notification say. Arabic and emoji are fine |
+| `time` | `"10:00"`, or several times: `["09:50", "21:50"]` (24-hour, in `timezone`) |
+| `every` + `from` + `to` | an interval in minutes between two times. `to` is included |
+| `days` | `"daily"` or a list: `["sun", "mon", "tue", "wed", "thu", "fri", "sat"]` |
+| `enabled` | `false` turns an alert off without deleting it |
+| `color` | banner color, `#RRGGBB` |
+| `priority` | when several alerts are active, the highest shows first (the others wait their turn) |
+| `group` | alerts in a group never overlap. Use it for doses, e.g. the heads-up stops when the dose arrives |
+| `doneEndsDay` | pressing Done stops this alert for the rest of the day |
+| `repeatEveryMinutes` · `maxRepeats` | override the global re-appearance rule for one alert |
+
+Top-level keys: `timezone`; the re-appearance rule (`repeatEveryMinutes`, `maxRepeats`); how long
+the stage stays open per showing (`showOnTouchBarSeconds`); and the phrase file and its rotation
+speed (`phrasesFile`, `rotatePhrasesEverySeconds`).
+
+### phrases.json
+
+The file sits next to `alerts.json`. Phrases can be objects or plain strings:
+
+```json
+{"phrases": [
+  {"text": "يلا بينا، النهارده يومك", "category": "motivation"},
+  "خطوة خطوة، مفيش استعجال"
+]}
+```
+
+The default file has 80 short phrases in Egyptian Arabic, all under 35 characters, split evenly
+across five categories: motivation, focus, rest, humor and calm. Every phrase is shown once before
+any repeats.
+
+### Good to know
+
+- **Alerts ignore quiet hours and Do Not Disturb**, because they're your own reminders. To turn one
+  off, set `"enabled": false`.
+- **Keep the stage open** (menu → *Keep Stage Open*, or Settings) to see the alert or phrase all the
+  time. This covers the Esc key, so the stage gets its own Esc button.
+- **Missed alerts while the Mac was asleep** show up on wake if they're still within their
+  re-appearance window. Done and "done for today" are remembered across restarts in
+  `alerts-state.json`.
+- Aster keeps its timers exact. It opts out of App Nap, which would otherwise delay alerts in the
+  background, and still lets the Mac sleep.
+- macOS asks once for permission to show notifications.
+
+> [!IMPORTANT]
+> Aster can only alert you while your Mac is awake and Aster is running. For medication, keep a
+> phone alarm as your primary reminder and treat Aster as a helpful extra.
+
 ## Screen awareness & privacy
 
 Aster asks *which app is in front*. It never looks at your screen. **There are no screenshots and no
@@ -301,6 +402,7 @@ before editing the file by hand.
 | `touchBarPopOut` | `true` | open the stage when Aster talks (otherwise show a `…` hint) |
 | `touchBarAutoCollapse` | `45` | seconds before a stage you opened folds back |
 | `touchBarEscButton` | `false` | Esc key on the stage (needs Accessibility) |
+| `touchBarPinned` | `false` | keep the stage open so the alert or phrase is always visible |
 | `floatingMode` | `auto` | `auto` (only without a Touch Bar) · `always` · `never` |
 | `floatingAlwaysOnTop` · `floatingScale` | `true` · `4` | |
 | `awarenessEnabled` · `reactToApps` · `trackCodingSessions` · `detectTests` · `watchCursor` | `true` | |
@@ -347,6 +449,7 @@ aster done "Fix the login bug"
 | `aster://remind` · `aster://remind?in=25&text=Stretch` | the next reminder · a timer |
 | `aster://face/love` · `aster://do/dance` · `aster://celebrate` | faces and tricks |
 | `aster://stage` | toggle the Touch Bar stage |
+| `aster://alerts/done` · `aster://alerts/phrase` | Done for the current alert · next phrase |
 | `aster://event/tests?status=start\|pass\|fail&tool=flutter` | test runs |
 | `aster://event/build?status=pass\|fail` · `aster://event/commit` · `aster://event/task?name=…` | dev events |
 | `aster://debug/app?bundle=com.apple.dt.Xcode` | simulate switching apps |
@@ -374,6 +477,7 @@ Use `open -g "aster://…"` so focus stays where it is.
 | `AsterStorage` | what it **remembers** | `NotesParser`, `NotesStore` (file watching), `SentencePicker` (no repeats), `SettingsStore` |
 | `AsterAwareness` | what it **notices** | `ActivityMonitor`, idle/session/switch/moment trackers, `TestRunDetector`, `BrowserPeek` |
 | `AsterBehavior` | what it **decides** | `BehaviorEngine`: events + interactions + clock → directives |
+| `AsterAlerts` | your **alerts** | `AlertsConfig`, `AlertSchedule` (pure rules), `AlertTracker`, `PhraseDeck` |
 | `Aster` | the **macOS app** | `Companion`, `TouchBarSurface`, `FloatingSurface`, menu, SwiftUI settings, hot keys |
 
 - **The brain is pure.** `BehaviorEngine` has no timers and no AppKit: give it a clock, events and a
@@ -403,13 +507,14 @@ falls back to the floating companion and says so in Settings, rather than crashi
 swift test
 ```
 
-The 63 tests cover:
+The 82 tests cover:
 
 - **notes:** parsing, schedules, checkboxes, comments, live reload with atomic saves
 - **picker:** no-repeat guarantees
 - **settings:** lenient JSON
 - **awareness:** app and site catalogs, test-process detection, idle/session/switch/moment trackers, scan speed
 - **brain:** quiet hours, DND, speech budget and spacing, cooldowns, sleep and wake, long sessions, test reactions, reminders, timers, poke escalation
+- **alerts:** the default files, Cairo time, repeats, never carrying into the next dose, water not stacking, Sunday–Thursday, done-for-today, catch-up after sleep, restarts, the phrase deck
 - **animation:** all 16 faces are distinct, the sprite stays in bounds, every action finishes, drag and drop, determinism
 
 The app binary can also render images offscreen:
@@ -427,6 +532,13 @@ The app binary can also render images offscreen:
 ```
 
 These produce every face, outfit and move; the animated demo above; and the real Touch Bar views.
+To try alerts without touching your real ones, point Aster at a test folder containing its own
+`alerts.json`:
+
+```bash
+open ~/Applications/Aster.app --args --alerts-dir ~/aster-test
+```
+
 To grab your actual Touch Bar, use `screencapture -b touchbar.png`.
 
 To follow the logs:
@@ -451,6 +563,10 @@ log stream --predicate 'subsystem == "dev.aster.companion"' --level debug
   Opera), not Firefox.
 - **Focus modes** can't be read without special entitlements, so use quiet hours or DND.
 - **Timers** like "remind me in 25 min" don't survive quitting the app.
+- **Alerts need an awake Mac.** Nothing fires while it sleeps or is shut down. Missed alerts catch up
+  on wake only within their re-appearance window.
+- **Now Playing takes the Control Strip slot.** While music or video plays, macOS shows its Now
+  Playing button where the small Aster usually sits. Alerts still pop the stage open.
 
 ## Troubleshooting
 

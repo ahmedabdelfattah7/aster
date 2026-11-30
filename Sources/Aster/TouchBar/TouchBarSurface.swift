@@ -1,4 +1,5 @@
 import AppKit
+import AsterAlerts
 import AsterAnimation
 import AsterAwareness
 import AsterCharacter
@@ -26,6 +27,9 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
         static let tricks = NSTouchBarItem.Identifier("dev.aster.tricks")
         static let auto = NSTouchBarItem.Identifier("dev.aster.auto")
         static let notes = NSTouchBarItem.Identifier("dev.aster.notes")
+        static let alert = NSTouchBarItem.Identifier("dev.aster.alert")
+        static let done = NSTouchBarItem.Identifier("dev.aster.done")
+        static let ticker = NSTouchBarItem.Identifier("dev.aster.ticker")
         static let facePrefix = "dev.aster.face."
         static let trickPrefix = "dev.aster.trick."
         static let remindPrefix = "dev.aster.remind."
@@ -33,7 +37,7 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
 
     private enum Mode { case main, faces, remind, tricks }
 
-    static let stageWidth: CGFloat = 530
+    static let stageWidth: CGFloat = 290
 
     let animator: Animator
     weak var companion: Companion?
@@ -49,11 +53,24 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
     private var modeChangedAt = Date.distantPast
     private var popOutDeadline: Date?
     private var autoButton: NSButton?
+    private let alertBanner = AlertBannerView(width: 460)
+    private let ticker = TickerView(width: 220)
+    private var alertKey: String?
+    private var alertHoldUntil = Date.distantPast
 
     var popOutEnabled = true
     var autoCollapseAfter: TimeInterval = 45
     var showEscButton = false {
-        didSet { if showEscButton != oldValue && mode == .main { bar?.defaultItemIdentifiers = identifiers(for: .main) } }
+        didSet { if showEscButton != oldValue { refreshMainLayout() } }
+    }
+    /// Keep the stage open (alert/phrase always visible). Covers the Esc key,
+    /// so the stage gets its own Esc button.
+    var pinned = false {
+        didSet {
+            guard pinned != oldValue else { return }
+            refreshMainLayout()
+            if pinned { expand(auto: false) }
+        }
     }
 
     init(companion: Companion) {
@@ -66,6 +83,10 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
         super.init()
         stageView.delegate = self
         miniView.onTap = { [weak self] in self?.trayTapped() }
+        ticker.onTap = { [weak self] in
+            self?.touched()
+            self?.companion?.alerts?.nextPhrase()
+        }
     }
 
     // MARK: Install
@@ -78,6 +99,7 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
         TouchBarSupport.setShowsCloseBox(false)
         TouchBarSupport.addSystemTrayItem(item)
         TouchBarSupport.setControlStripPresence(ID.tray, true)
+        if pinned { expand(auto: false) }
     }
 
     func uninstall() {
@@ -140,6 +162,42 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
         }
     }
 
+    // MARK: Alerts & phrases
+
+    /// Shows (or clears) the active alert. Cheap to call every tick.
+    func setAlert(_ inst: AlertInstance?) {
+        guard let inst else {
+            if alertKey != nil {
+                alertKey = nil
+                miniView.alertColor = nil
+                refreshMainLayout()
+            }
+            return
+        }
+        let color = inst.alert.color.flatMap(NSColor.init(hex:)) ?? .systemOrange
+        let index = inst.showIndex(at: Date()) ?? 0
+        alertBanner.show(label: inst.alert.label, color: color, badge: index > 0 ? "\(index)/\(inst.shows.count - 1)" : nil)
+        miniView.alertColor = color
+        if alertKey != inst.key {
+            alertKey = inst.key
+            refreshMainLayout()
+        }
+    }
+
+    /// An alert is due: pop the stage open for `seconds` (or until Done).
+    func presentAlert(for seconds: TimeInterval) {
+        expand(auto: true)
+        alertHoldUntil = Date().addingTimeInterval(seconds)
+    }
+
+    func setPhrase(_ text: String?) {
+        ticker.show(text)
+    }
+
+    private func refreshMainLayout() {
+        if mode == .main { bar?.defaultItemIdentifiers = identifiers(for: .main) }
+    }
+
     /// Aster wants to say something: pop out, but never while you're
     /// typing — wait for a pause (or just show the "…" hint).
     func speechArrived(_ speech: Speech) {
@@ -184,9 +242,10 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
             }
             let sinceTouch = now.timeIntervalSince(lastTouch)
             if mode != .main && now.timeIntervalSince(modeChangedAt) > 12 && sinceTouch > 8 { setMode(.main) }
-            if autoExpanded && animator.speech == nil && sinceTouch > 3 && !animator.isHeld {
+            let holding = pinned || animator.isHeld || now < alertHoldUntil
+            if !holding && autoExpanded && animator.speech == nil && sinceTouch > 3 {
                 collapse()
-            } else if !autoExpanded && sinceTouch > autoCollapseAfter && !animator.isHeld {
+            } else if !holding && !autoExpanded && sinceTouch > autoCollapseAfter {
                 collapse()
             }
             if isExpanded { stageView.refresh() }
@@ -220,8 +279,12 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
         switch mode {
         case .main:
             var ids: [NSTouchBarItem.Identifier] = []
-            if showEscButton { ids.append(ID.esc) }
-            ids += [ID.close, ID.stage, ID.say, ID.remind, ID.faces, ID.tricks, ID.auto, ID.notes]
+            if showEscButton || pinned { ids.append(ID.esc) }
+            if alertKey != nil {
+                ids += [ID.close, ID.alert, ID.done, ID.stage]
+            } else {
+                ids += [ID.close, ID.ticker, ID.stage, ID.say, ID.remind, ID.faces, ID.tricks, ID.auto, ID.notes]
+            }
             return ids
         case .faces:
             return [ID.back] + Face.allCases.map { NSTouchBarItem.Identifier(ID.facePrefix + $0.rawValue) }
@@ -258,6 +321,20 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
             item.visibilityPriority = .high
             return item
         case ID.close: return button(identifier, symbol: "chevron.right.2", label: "Fold", action: #selector(closeTapped))
+        case ID.alert:
+            let item = NSCustomTouchBarItem(identifier: identifier)
+            item.view = alertBanner
+            item.visibilityPriority = .high
+            return item
+        case ID.ticker:
+            let item = NSCustomTouchBarItem(identifier: identifier)
+            item.view = ticker
+            return item
+        case ID.done:
+            let item = button(identifier, title: "Done ✓", width: 90, label: "Done", action: #selector(doneTapped))
+            (item.view as? NSButton)?.bezelColor = .systemGreen
+            item.visibilityPriority = .high
+            return item
         case ID.esc: return button(identifier, title: "esc", width: 56, label: "Esc", action: #selector(escTapped))
         case ID.back: return button(identifier, symbol: "chevron.backward", label: "Back", action: #selector(backTapped))
         case ID.say: return button(identifier, symbol: "text.bubble", label: "Say something", action: #selector(sayTapped))
@@ -294,6 +371,7 @@ final class TouchBarSurface: NSObject, NSTouchBarDelegate, StageViewDelegate {
     private func touched() { lastTouch = Date() }
 
     @objc private func closeTapped() { collapse() }
+    @objc private func doneTapped() { touched(); companion?.alerts?.done() }
     @objc private func backTapped() { touched(); setMode(.main) }
     @objc private func escTapped() { touched(); companion?.sendEscapeKey() }
     @objc private func sayTapped() { touched(); companion?.interact(.nextSentence) }

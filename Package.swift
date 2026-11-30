@@ -10,6 +10,7 @@
 //   AsterStorage    – what Aster *remembers*: notes file, settings, no-repeat picker.
 //   AsterAwareness  – what Aster *notices*: frontmost app, idle time, tests, sessions.
 //   AsterBehavior   – what Aster *decides*: the brain / behavior scheduler.
+//   AsterAlerts     – your own timed alerts (alerts.json) and phrases.json.
 //   Aster           – the macOS app: Touch Bar, floating companion, menu, settings.
 //
 import PackageDescription
@@ -29,24 +30,26 @@ let package = Package(
             name: "AsterBehavior",
             dependencies: ["AsterCharacter", "AsterStorage", "AsterAwareness"]
         ),
+        .target(name: "AsterAlerts"),
         .executableTarget(
             name: "Aster",
             dependencies: [
                 "AsterCharacter", "AsterAnimation", "AsterStorage",
-                "AsterAwareness", "AsterBehavior",
+                "AsterAwareness", "AsterBehavior", "AsterAlerts",
             ],
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("Carbon"),
                 .linkedFramework("IOKit"),
                 .linkedFramework("ServiceManagement"),
+                .linkedFramework("UserNotifications"),
             ]
         ),
         .testTarget(
             name: "AsterTests",
             dependencies: [
                 "AsterCharacter", "AsterAnimation", "AsterStorage",
-                "AsterAwareness", "AsterBehavior",
+                "AsterAwareness", "AsterBehavior", "AsterAlerts",
             ]
         ),
     ],

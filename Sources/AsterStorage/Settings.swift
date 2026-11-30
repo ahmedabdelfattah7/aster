@@ -20,6 +20,8 @@ public struct AsterSettings: Codable, Equatable, Sendable {
     public var touchBarAutoCollapse: Double = 45
     /// Show an Esc button on the stage (needs Accessibility to send the key).
     public var touchBarEscButton = false
+    /// Keep the stage open so alerts and phrases are always visible.
+    public var touchBarPinned = false
 
     // Floating companion
     public var floatingMode: FloatingMode = .auto
@@ -71,7 +73,7 @@ public struct AsterSettings: Codable, Equatable, Sendable {
 
     // Lenient decoding: every key optional.
     private enum CodingKeys: String, CodingKey {
-        case touchBarEnabled, touchBarPopOut, touchBarAutoCollapse, touchBarEscButton
+        case touchBarEnabled, touchBarPopOut, touchBarAutoCollapse, touchBarEscButton, touchBarPinned
         case floatingMode, floatingAlwaysOnTop, floatingScale, floatingX, floatingY
         case autonomous, activityLevel, chattiness, remindersEnabled, reminderIntervalMinutes
         case sleepAfterIdleMinutes, quietHoursEnabled, quietStart, quietEnd, doNotDisturbUntil, meetingMode
@@ -89,6 +91,7 @@ public struct AsterSettings: Codable, Equatable, Sendable {
         touchBarPopOut = v(.touchBarPopOut, d.touchBarPopOut)
         touchBarAutoCollapse = v(.touchBarAutoCollapse, d.touchBarAutoCollapse)
         touchBarEscButton = v(.touchBarEscButton, d.touchBarEscButton)
+        touchBarPinned = v(.touchBarPinned, d.touchBarPinned)
         floatingMode = v(.floatingMode, d.floatingMode)
         floatingAlwaysOnTop = v(.floatingAlwaysOnTop, d.floatingAlwaysOnTop)
         floatingScale = min(7, max(3, v(.floatingScale, d.floatingScale)))

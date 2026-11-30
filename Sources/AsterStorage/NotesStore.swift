@@ -12,10 +12,7 @@ public final class NotesStore {
     /// Called after every successful reload with (old, new).
     public var onChange: ((NotesDocument, NotesDocument) -> Void)?
 
-    private var source: DispatchSourceFileSystemObject?
-    private var pollTimer: Timer?
-    private var lastModified: Date?
-    private var pendingReload: DispatchWorkItem?
+    private var watcher: FileWatcher?
     private let log = Logger(subsystem: "dev.aster.companion", category: "notes")
 
     public init(url: URL) {
@@ -36,19 +33,13 @@ public final class NotesStore {
     public func start() {
         ensureExists()
         reload()
-        watch()
-        // Safety net for editors / sync tools that confuse kqueue.
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
-            self?.reloadIfModified()
-        }
-        pollTimer?.tolerance = 5
+        watcher = FileWatcher(url: url) { [weak self] in self?.reload() }
+        watcher?.start()
     }
 
     public func stop() {
-        source?.cancel()
-        source = nil
-        pollTimer?.invalidate()
-        pollTimer = nil
+        watcher?.stop()
+        watcher = nil
     }
 
     public func move(to newURL: URL) {
@@ -76,7 +67,6 @@ public final class NotesStore {
             let new = NotesParser.parse(text)
             document = new
             lastLoaded = Date()
-            lastModified = modificationDate()
             lastError = nil
             log.info("Loaded \(new.items.count) notes")
             if old != new { onChange?(old, new) }
@@ -84,58 +74,6 @@ public final class NotesStore {
             lastError = "Couldn't read notes: \(error.localizedDescription)"
             log.error("\(self.lastError ?? "", privacy: .public)")
         }
-    }
-
-    private func reloadIfModified() {
-        let mod = modificationDate()
-        if mod != lastModified {
-            if source == nil { watch() }
-            reload()
-        }
-    }
-
-    private func modificationDate() -> Date? {
-        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
-    }
-
-    private func scheduleReload() {
-        pendingReload?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.reload() }
-        pendingReload = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
-    }
-
-    /// kqueue watch. Editors often save by writing a new file and renaming it
-    /// over the old one, which kills the watch — so on delete/rename we
-    /// re-attach to the new file.
-    private func watch(attempt: Int = 0) {
-        source?.cancel()
-        source = nil
-        let fd = open(url.path, O_EVTONLY)
-        guard fd >= 0 else {
-            if attempt < 10 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.watch(attempt: attempt + 1) }
-            }
-            return
-        }
-        let src = DispatchSource.makeFileSystemObjectSource(
-            fileDescriptor: fd, eventMask: [.write, .extend, .delete, .rename, .attrib], queue: .main
-        )
-        src.setEventHandler { [weak self, weak src] in
-            guard let self, let src else { return }
-            let flags = src.data
-            if flags.contains(.delete) || flags.contains(.rename) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-                    self?.watch()
-                    self?.scheduleReload()
-                }
-            } else {
-                self.scheduleReload()
-            }
-        }
-        src.setCancelHandler { close(fd) }
-        src.resume()
-        source = src
     }
 }
 

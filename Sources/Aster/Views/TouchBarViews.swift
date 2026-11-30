@@ -144,6 +144,10 @@ final class MiniCharacterView: NSView {
     var hasMessage = false {
         didSet { if hasMessage != oldValue { needsDisplay = true } }
     }
+    /// A dot in the alert's color while an alert is waiting for Done.
+    var alertColor: NSColor? {
+        didSet { if alertColor != oldValue { needsDisplay = true } }
+    }
     private static let artWidth = 24
     private var lastFrame: CharacterFrame?
 
@@ -191,6 +195,10 @@ final class MiniCharacterView: NSView {
             for (cx, cy) in hint.glyph.cells { pixels.append(ArtPixel(hint.x + cx, hint.y + cy, .shine)) }
         }
         PixelPainter.draw(pixels, in: ctx, origin: .zero, scale: TouchBarMetrics.scale, dark: true)
+        if let alertColor {
+            ctx.setFillColor(alertColor.cgColor)
+            ctx.fillEllipse(in: CGRect(x: bounds.maxX - 8, y: 2, width: 7, height: 7))
+        }
     }
 
     override func touchesBegan(with event: NSEvent) {}

@@ -1,0 +1,72 @@
+{
+  "_help": "Edit freely — Aster reloads this file on save. Each alert: id, label, time (\"HH:mm\" or [\"HH:mm\", ...]) OR every (minutes) + from/to, days (\"daily\" or [\"sun\",\"mon\",...]), enabled. Optional: color (#RRGGBB), priority (higher shows first), group (alerts in a group never overlap), doneEndsDay, repeatEveryMinutes, maxRepeats. Add \"timezone\" (e.g. \"Africa/Cairo\") to pin a timezone; otherwise your Mac's is used. See README → Alerts.",
+  "repeatEveryMinutes": 15,
+  "maxRepeats": 4,
+  "showOnTouchBarSeconds": 60,
+  "phrasesFile": "phrases.json",
+  "rotatePhrasesEverySeconds": 60,
+  "alerts": [
+    {
+      "id": "meds-heads-up",
+      "label": "Medicine in 10 minutes",
+      "time": ["09:50", "21:50"],
+      "days": "daily",
+      "color": "#F5A524",
+      "priority": 2,
+      "group": "meds",
+      "enabled": true
+    },
+    {
+      "id": "meds-morning",
+      "label": "Morning medicine 💊",
+      "time": "10:00",
+      "days": "daily",
+      "color": "#E5484D",
+      "priority": 3,
+      "group": "meds",
+      "enabled": true
+    },
+    {
+      "id": "meds-evening",
+      "label": "Evening medicine 💊",
+      "time": "22:00",
+      "days": "daily",
+      "color": "#E5484D",
+      "priority": 3,
+      "group": "meds",
+      "enabled": true
+    },
+    {
+      "id": "daily-practice",
+      "label": "Solved today's coding problem?",
+      "time": "13:00",
+      "days": "daily",
+      "color": "#0175C2",
+      "priority": 1,
+      "enabled": true
+    },
+    {
+      "id": "arrived-at-work",
+      "label": "Made it to work?",
+      "every": 60,
+      "from": "08:00",
+      "to": "12:00",
+      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "doneEndsDay": true,
+      "color": "#30A46C",
+      "priority": 1,
+      "enabled": true
+    },
+    {
+      "id": "water",
+      "label": "اشرب مياه 💧",
+      "every": 15,
+      "from": "09:00",
+      "to": "22:00",
+      "days": "daily",
+      "color": "#3E9BFF",
+      "priority": 0,
+      "enabled": true
+    }
+  ]
+}

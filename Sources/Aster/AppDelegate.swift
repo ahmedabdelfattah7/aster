@@ -11,6 +11,8 @@ struct LaunchOptions {
     var renderIconset: String?
     var snapshotTouchBar: String?
     var renderDemo: String?
+    /// Use another folder for alerts.json / phrases.json (handy for testing).
+    var alertsDirectory: String?
 
     init(arguments: [String] = CommandLine.arguments) {
         var it = arguments.dropFirst().makeIterator()
@@ -22,6 +24,7 @@ struct LaunchOptions {
             case "--render-iconset": renderIconset = it.next()
             case "--snapshot-touchbar": snapshotTouchBar = it.next()
             case "--render-demo": renderDemo = it.next()
+            case "--alerts-dir": alertsDirectory = it.next()
             default: break
             }
         }
@@ -32,6 +35,9 @@ struct LaunchOptions {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var companion: Companion?
+    /// Keeps App Nap from delaying Aster's timers (alerts must be on time).
+    /// Idle system sleep is still allowed.
+    private var timerActivity: NSObjectProtocol?
     private let options = LaunchOptions()
     private let log = Logger(subsystem: "dev.aster.companion", category: "app")
 
@@ -48,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             exit(0)
         }
         NSApp.setActivationPolicy(.accessory)
+        timerActivity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiatedAllowingIdleSystemSleep], reason: "Timed alerts and reminders")
         let companion = Companion(options: options)
         self.companion = companion
         companion.start()
@@ -94,6 +102,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let name = path.first, let face = Face(rawValue: name) { companion.interact(.setFace(face)) }
         case "do":
             if let name = path.first, let action = CharacterAction(rawValue: name) { companion.interact(.perform(action)) }
+        case "alerts":
+            switch path.first {
+            case "done": companion.alerts?.done()
+            case "phrase": companion.alerts?.nextPhrase()
+            default: break
+            }
         case "celebrate":
             companion.interact(.perform(.celebrate))
         case "stage":
