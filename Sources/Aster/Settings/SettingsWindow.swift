@@ -221,7 +221,8 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Signals") {
-                Toggle("React to apps (Xcode, Terminal, Spotify…)", isOn: $store.settings.reactToApps)
+                Toggle("React to apps (Xcode, Terminal, Claude, Antigravity…)", isOn: $store.settings.reactToApps)
+                Toggle("Groove along to Spotify & Apple Music", isOn: $store.settings.reactToMusic)
                 Toggle("Track coding sessions (break reminders)", isOn: $store.settings.trackCodingSessions)
                 Toggle("Notice test runs (process names)", isOn: $store.settings.detectTests)
                 Toggle("Eyes follow the mouse cursor", isOn: $store.settings.watchCursor)

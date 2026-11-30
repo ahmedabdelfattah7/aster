@@ -34,6 +34,17 @@ public struct AppInfo: Equatable, Sendable {
 }
 
 public enum AppCatalog {
+    /// Apps Aster has its own special reactions for.
+    public enum Special: String, Sendable {
+        case claude, antigravity
+    }
+
+    public static func special(_ bundleID: String) -> Special? {
+        if bundleID == "com.anthropic.claudefordesktop" { return .claude }
+        if bundleID.hasPrefix("com.google.antigravity") { return .antigravity }
+        return nil
+    }
+
     public static func kind(forBundleID id: String) -> AppKind {
         if let exact = table[id] { return exact }
         let lower = id.lowercased()

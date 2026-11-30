@@ -102,7 +102,7 @@ public struct Outfit: Equatable, Codable, Sendable {
 /// Little things Aster can do with its body.
 public enum CharacterAction: String, CaseIterable, Codable, Sendable {
     case lookAround, hop, wander, stretch, yawn, dance, spin, sneeze, peekaboo
-    case chaseBug, wave, facepalm, faint, shiver, nod, headShake, celebrate, twinkle
+    case chaseBug, wave, facepalm, faint, shiver, nod, headShake, celebrate, twinkle, levitate
 
     public var displayName: String {
         switch self {
@@ -124,6 +124,7 @@ public enum CharacterAction: String, CaseIterable, Codable, Sendable {
         case .headShake: "Shake head"
         case .celebrate: "Celebrate"
         case .twinkle: "Twinkle"
+        case .levitate: "Levitate"
         }
     }
 
@@ -147,20 +148,21 @@ public enum CharacterAction: String, CaseIterable, Codable, Sendable {
         case .headShake: "🙅"
         case .celebrate: "🎉"
         case .twinkle: "✨"
+        case .levitate: "🛸"
         }
     }
 
     /// Big, attention-grabbing actions. Suppressed in quiet modes.
     public var isBig: Bool {
         switch self {
-        case .dance, .spin, .peekaboo, .chaseBug, .faint, .celebrate, .wander, .sneeze: true
+        case .dance, .spin, .peekaboo, .chaseBug, .faint, .celebrate, .wander, .sneeze, .levitate: true
         default: false
         }
     }
 
     /// Tricks offered to the user in menus.
     public static let tricks: [CharacterAction] = [
-        .dance, .hop, .wave, .spin, .stretch, .peekaboo, .chaseBug, .sneeze, .twinkle, .celebrate,
+        .dance, .hop, .wave, .spin, .stretch, .peekaboo, .chaseBug, .sneeze, .twinkle, .celebrate, .levitate,
     ]
 }
 
@@ -214,4 +216,6 @@ public enum Directive: Equatable, Sendable {
     case burst(ParticleKind)
     /// Walk to a fraction (0...1) of the stage width.
     case walk(to: Double)
+    /// Bob along to music (on/off).
+    case groove(Bool)
 }

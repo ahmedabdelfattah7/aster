@@ -31,6 +31,7 @@ public struct BehaviorConfig: Equatable, Sendable {
     public var doNotDisturbUntil: Date?
     public var meetingMode = true
     public var reactToApps = true
+    public var reactToMusic = true
     public var sleepAfterIdle: TimeInterval = 300
 
     public init() {}
@@ -86,6 +87,8 @@ public final class BehaviorEngine {
     public private(set) var outfit = Outfit()
     public private(set) var lastSpoken: String?
     public private(set) var nextReminderAt: Date
+    /// What's playing, if Spotify / Apple Music told us.
+    public var nowPlaying: NowPlaying? { context.music }
 
     private enum SleepReason { case idle, quiet, system, nap }
     private enum Pending {
@@ -103,6 +106,8 @@ public final class BehaviorEngine {
         var loveUntil = Date.distantPast
         var disappointedUntil = Date.distantPast
         var shades = false
+        /// Music currently playing (nil = silence / unknown).
+        var music: NowPlaying?
     }
 
     private var rng: SeededRandom
@@ -220,8 +225,10 @@ public final class BehaviorEngine {
             context.site = nil
             if app.kind == .terminal { context.shades = rng.chance(0.35) }
             if app.kind == .claude { context.loveUntil = now.addingTimeInterval(20) }
-            guard config.reactToApps, !isAsleep, let trigger = Self.trigger(for: app.kind) else { break }
-            if cooldownReady("app:\(trigger.rawValue)", now: now, minutes: 20) {
+            guard config.reactToApps, !isAsleep, let trigger = Self.trigger(for: app) else { break }
+            let special = AppCatalog.special(app.bundleID)
+            if cooldownReady("app:\(trigger.rawValue)", now: now, minutes: special == nil ? 20 : 10) {
+                if special == .antigravity && !isQuiet(at: now) { out.append(.perform(.levitate)) }
                 switch app.kind {
                 case .claude: out.append(.burst(.hearts))
                 case .simulator: out.append(.flash(.surprised, seconds: 1.5))
@@ -229,10 +236,36 @@ public final class BehaviorEngine {
                 case .xcode, .vscode, .androidStudio, .jetbrains, .aiEditor: out.append(.perform(.nod))
                 default: break
                 }
-                if rng.chance(0.35 + 0.5 * config.chattiness), let d = unpromptedSay(line(trigger), now: now) {
+                if special != nil || rng.chance(0.35 + 0.5 * config.chattiness), let d = unpromptedSay(line(trigger), now: now) {
                     out.append(d)
                 }
             }
+
+        case .appLaunched(let app):
+            // Opening Claude or Antigravity always gets a proper hello.
+            guard config.reactToApps, let special = AppCatalog.special(app.bundleID),
+                  !(isAsleep && sleepReason == .quiet) else { break }
+            if isAsleep { out += wake() }
+            let quiet = isQuiet(at: now)
+            switch special {
+            case .claude:
+                context.loveUntil = now.addingTimeInterval(20)
+                out += [.flash(.love, seconds: 3), .burst(.hearts)]
+                if !quiet { out.append(.perform(.wave)) }
+            case .antigravity:
+                out.append(.flash(.happy, seconds: 3))
+                if !quiet { out.append(.perform(.levitate)) }
+            }
+            // The activation that follows a launch shouldn't say hello twice.
+            if let trigger = Self.trigger(for: app) {
+                cooldowns["app:\(trigger.rawValue)"] = now.addingTimeInterval(10 * 60)
+            }
+            if !quiet, let text = line(special == .claude ? .claudeOpened : .antigravityOpened) {
+                out.append(say(text, style: .reaction, now: now))
+            }
+
+        case .music(let playing):
+            out += handleMusic(playing, now: now)
 
         case .rapidSwitching:
             guard !isAsleep, !isQuiet(at: now) else { break }
@@ -371,6 +404,47 @@ public final class BehaviorEngine {
         return out
     }
 
+    // MARK: - Music
+
+    private func handleMusic(_ playing: NowPlaying, now: Date) -> [Directive] {
+        guard config.reactToMusic else { return [] }
+        var out: [Directive] = []
+        var values = ["player": playing.player.displayName]
+        if let track = playing.track { values["track"] = track }
+        if let artist = playing.artist { values["artist"] = artist }
+
+        if playing.isPlaying {
+            let started = context.music == nil
+            let changed = !started && (context.music?.track != playing.track || context.music?.player != playing.player)
+            context.music = playing
+            if started { out.append(.groove(true)) }
+            guard !isAsleep else { return out }
+            if started {
+                if !isQuiet(at: now) && cooldownReady("music-start", now: now, minutes: 10) {
+                    out.append(.perform(.dance))
+                    if let d = unpromptedSay(line(.musicStarted, values), now: now) { out.append(d) }
+                } else {
+                    out.append(.burst(.notes))
+                }
+                log("🎧 \(playing.player.displayName) playing", now)
+            } else if changed {
+                out.append(.burst(.notes))
+                if rng.chance(0.5), cooldownReady("music-track", now: now, minutes: 6),
+                   let d = unpromptedSay(line(.musicTrack, values), now: now) {
+                    out.append(d)
+                }
+            }
+        } else if let current = context.music, current.player == playing.player {
+            context.music = nil
+            out.append(.groove(false))
+            if !isAsleep, rng.chance(0.35), cooldownReady("music-stop", now: now, minutes: 15),
+               let d = unpromptedSay(line(.musicStopped), now: now) {
+                out.append(d)
+            }
+        }
+        return out
+    }
+
     // MARK: - Interactions (always answered)
 
     public func interact(_ interaction: Interaction, now: Date) -> [Directive] {
@@ -412,7 +486,7 @@ public final class BehaviorEngine {
             }
 
         case .pickUp:
-            if isAsleep { out += wake() }
+            out += wakeForInteraction(now)
             if let text = line(.pickedUp) { out.append(say(text, style: .reply, now: now)) }
 
         case .drop(let held):
@@ -420,11 +494,11 @@ public final class BehaviorEngine {
             if held > 0.8, let text = line(.dropped) { out.append(say(text, style: .reply, now: now)) }
 
         case .nextSentence:
-            if isAsleep { out += wake() }
+            out += wakeForInteraction(now)
             out.append(say(randomSentence(now), style: .reply, now: now))
 
         case .nextReminder:
-            if isAsleep { out += wake() }
+            out += wakeForInteraction(now)
             if let item = pickReminder(now) {
                 out.append(.perform(.wave))
                 out.append(say(item.text, style: .reminder, now: now))
@@ -440,13 +514,13 @@ public final class BehaviorEngine {
                 out.append(.sleep)
                 schedule(now.addingTimeInterval(15), .wake)
             } else {
-                if isAsleep { out += wake() }
+                out += wakeForInteraction(now)
                 faceHoldUntil = now.addingTimeInterval(10)
                 out.append(.flash(face, seconds: 10))
             }
 
         case .perform(let action):
-            if isAsleep { out += wake() }
+            out += wakeForInteraction(now)
             out.append(.perform(action))
 
         case .remindIn(let minutes, let text):
@@ -456,7 +530,7 @@ public final class BehaviorEngine {
             if let ack = line(.timerSet, ["minutes": "\(Int(minutes))"]) { out.append(say(ack, style: .reply, now: now)) }
 
         case .say(let text):
-            if isAsleep { out += wake() }
+            out += wakeForInteraction(now)
             out.append(say(text, style: .reply, now: now))
 
         case .bugCaught:
@@ -495,12 +569,25 @@ public final class BehaviorEngine {
     /// A line for a situation: built-in lines plus the user's `# React:` lines,
     /// without repeating recent ones.
     func line(_ trigger: Trigger, _ values: [String: String] = [:]) -> String? {
-        let pool = Lines.pool(for: trigger) + notes.reactionLines(for: trigger.rawValue)
+        let all = Lines.pool(for: trigger) + notes.reactionLines(for: trigger.rawValue)
+        // Skip lines that need a value we don't have (e.g. {track} for radio).
+        let complete = all.filter { Self.placeholders(in: $0).allSatisfy { values[$0] != nil } }
+        let pool = complete.isEmpty ? all : complete
         guard !pool.isEmpty else { return nil }
         let ids = pool.map { "line:\(trigger.rawValue)|\($0)" }
         guard let id = picker.pick(from: ids, now: Date(), using: &rng),
               let text = id.split(separator: "|", maxSplits: 1).last else { return nil }
         return Lines.fill(String(text), values)
+    }
+
+    static func placeholders(in line: String) -> [String] {
+        var names: [String] = []
+        var rest = Substring(line)
+        while let open = rest.firstIndex(of: "{"), let close = rest[open...].firstIndex(of: "}") {
+            names.append(String(rest[rest.index(after: open)..<close]))
+            rest = rest[rest.index(after: close)...]
+        }
+        return names
     }
 
     private func randomSentence(_ now: Date) -> String {
@@ -673,6 +760,10 @@ public final class BehaviorEngine {
             case .finder, .system, .other, .none: face = .happy
             }
         }
+        if config.reactToMusic && context.music != nil {
+            if o.head == nil { o.head = .headphones }
+            if face == .neutral { face = .happy }
+        }
         if !context.testsRunning.isEmpty { face = .nervous }
         if context.idleSeconds > 90 && !isAsleep {
             face = .bored
@@ -721,6 +812,16 @@ public final class BehaviorEngine {
     }
 
     // MARK: - Sleep / pending
+
+    /// You touched Aster while it slept. During quiet hours it dozes off
+    /// again 25 s later.
+    private func wakeForInteraction(_ now: Date) -> [Directive] {
+        guard isAsleep else { return [] }
+        let reason = sleepReason
+        let out = wake()
+        if reason == .quiet { schedule(now.addingTimeInterval(25), .sleep(.quiet)) }
+        return out
+    }
 
     private func wake() -> [Directive] {
         isAsleep = false
@@ -780,6 +881,14 @@ public final class BehaviorEngine {
         let h = minutes / 60, m = minutes % 60
         let hours = h == 1 ? "1 hour" : "\(h) hours"
         return m == 0 ? hours : "\(hours) \(m) min"
+    }
+
+    static func trigger(for app: AppInfo) -> Trigger? {
+        switch AppCatalog.special(app.bundleID) {
+        case .claude: return .claude
+        case .antigravity: return .antigravity
+        case nil: return trigger(for: app.kind)
+        }
     }
 
     static func trigger(for kind: AppKind) -> Trigger? {

@@ -147,7 +147,7 @@ enum Gallery {
         let actions: [(CharacterAction, Double)] = [
             (.stretch, 1.0), (.yawn, 0.9), (.hop, 0.35), (.wave, 0.3), (.facepalm, 0.8), (.faint, 1.4), (.peekaboo, 2.7), (.dance, 0.5),
         ]
-        let rows = 2 + 1 + 1
+        let rows = 2 + 1 + 1 + 1
         let size = NSSize(width: CGFloat(cols) * cellW + 40, height: CGFloat(rows) * cellH + 100)
         png(size: size, scale: 1, to: path, background: NSColor(white: 0.08, alpha: 1)) { ctx in
             label("Aster — faces, outfits and moves", at: CGPoint(x: 20, y: 18), size: 18)
@@ -166,6 +166,32 @@ enum Gallery {
                 let x = 20 + CGFloat(i) * cellW, y = 60 + 3 * cellH
                 cell(frame(face: .happy, action: action, at: t), in: ctx, at: CGPoint(x: x + 20, y: y), scale: scale, dark: true, outline: false)
                 label(action.displayName, at: CGPoint(x: x + 20, y: y + 118))
+            }
+            // Reactions: Antigravity, music, Claude.
+            func live(_ setup: (Animator) -> Void, seconds: Double) -> CharacterFrame {
+                let a = Animator(stage: Stage(width: 15, height: 18), seed: 5)
+                setup(a)
+                var t = 0.0
+                while t < seconds { a.update(dt: 0.04); t += 0.04 }
+                var f = a.frame()
+                f.x = 0
+                f.particles = []
+                return f
+            }
+            let extras: [(String, CharacterFrame)] = [
+                ("levitate (rising)", live({ $0.apply(.perform(.levitate)) }, seconds: 0.4)),
+                ("levitate", live({ $0.apply(.perform(.levitate)) }, seconds: 1.7)),
+                ("groove ♪", live({ $0.apply(.wear(.headphones)); $0.apply(.groove(true)) }, seconds: 0.1)),
+                ("groove ♪ (bob)", live({ $0.apply(.wear(.headphones)); $0.apply(.groove(true)) }, seconds: 0.4)),
+                ("coding + music", live({
+                    $0.apply(.mood(.working)); $0.apply(.wear(.glasses)); $0.apply(.wear(.headphones)); $0.apply(.wear(.laptop))
+                }, seconds: 0.5)),
+                ("Claude opened", live({ $0.apply(.mood(.love)) }, seconds: 0.5)),
+            ]
+            for (i, (name, f)) in extras.enumerated() {
+                let x = 20 + CGFloat(i) * cellW, y = 60 + 4 * cellH
+                cell(f, in: ctx, at: CGPoint(x: x + 20, y: y), scale: scale, dark: true, outline: false)
+                label(name, at: CGPoint(x: x + 20, y: y + 118))
             }
         }
         // Light-mode floating look, with outline.

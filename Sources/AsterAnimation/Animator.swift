@@ -59,6 +59,8 @@ public final class Animator {
     private var twinkleUntil: Double = -1
     private var nextAmbient: Double = 0
     private var bug: (x: Double, vx: Double)?
+    /// Bobbing along to music.
+    public private(set) var isGrooving = false
     private var rng: SeededRandom
 
     private struct ActiveAction {
@@ -100,7 +102,7 @@ public final class Animator {
 
     /// True while something is moving — views can tick faster.
     public var isBusy: Bool {
-        isWalking || action != nil || !particles.isEmpty || isHeld || airLift > 0 || bug != nil
+        isWalking || action != nil || !particles.isEmpty || isHeld || airLift > 0 || bug != nil || (isGrooving && !isAsleep)
     }
 
     public func setStage(_ newStage: Stage) {
@@ -150,6 +152,8 @@ public final class Animator {
         case .walk(let fraction):
             guard stage.canWalk, !isAsleep else { return }
             walkTarget = (min(1, max(0, fraction)) * stage.maxX).rounded()
+        case .groove(let on):
+            isGrooving = on
         }
     }
 
@@ -207,6 +211,7 @@ public final class Animator {
         case .headShake: 1.1
         case .celebrate: 2.6
         case .twinkle: 1.0
+        case .levitate: 3.4
         }
     }
 
@@ -319,6 +324,9 @@ public final class Animator {
             once(0, at: 0) { burst(.confetti) }
             once(1, at: 1.2) { burst(.confetti) }
         case .twinkle: once(0, at: 0) { burst(.sparkles) }
+        case .levitate:
+            once(0, at: 0.2) { burst(.sparkles) }
+            once(1, at: 3.2) { burst(.dust) }
         case .dance: once(0, at: 0) { burst(.notes) }
         case .faint: once(0, at: 0.4) { burst(.dust) }
         case .chaseBug:
@@ -398,6 +406,7 @@ public final class Animator {
         }
         if outfit.hands == .coffee && Int(phase / 0.3) % 4 == 0 { burst(.steam) }
         if action?.kind == .dance && outfit.head == .headphones { burst(.notes, count: 1) }
+        if isGrooving && action == nil && Int(phase / 0.3) % 8 == 0 { burst(.notes, count: 1) }
     }
 
     // MARK: Particles
@@ -410,6 +419,10 @@ public final class Animator {
         switch a.kind {
         case .hop: return (sin(p * .pi) * 4).rounded()
         case .celebrate: return (abs(sin(p * 2 * .pi)) * 4).rounded()
+        case .levitate:
+            if p < 0.15 { return (p / 0.15 * 4).rounded() }
+            if p > 0.85 { return ((1 - p) / 0.15 * 4).rounded() }
+            return (4 + sin((time - a.start) * 5)).rounded()
         default: return 0
         }
     }
@@ -543,6 +556,12 @@ public final class Animator {
         // 2. Idle breathing (a 1px squash every few seconds).
         if !isAsleep && f.bodyDrop == 0 && time.truncatingRemainder(dividingBy: 2.8) < 0.35 {
             f.bodyDrop = 1
+        }
+
+        // Grooving to music: a little head-bob on the beat.
+        if isGrooving && !isAsleep && action == nil && !isWalking && f.bodyDrop <= 1 {
+            f.bodyDrop = Int(time / 0.32) % 2 == 0 ? 1 : 0
+            if f.mouth == .smallSmile { f.mouth = .smile }
         }
 
         // 3. Body actions.
@@ -683,6 +702,11 @@ public final class Animator {
             f.lift = Int((abs(sin(p * 2 * .pi)) * 4).rounded())
         case .twinkle:
             f.star = Int(e / 0.15) % 2 == 0 ? .cross : .plus
+        case .levitate:
+            f.legs = .dangle; f.arms = .out
+            f.eyes = .happy; f.mouth = .o; f.blush = true
+            f.star = Int(e / 0.2) % 2 == 0 ? .cross : .plus
+            f.shadow = true
         }
     }
 }

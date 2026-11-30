@@ -12,6 +12,10 @@ public enum DayMoment: String, Codable, Sendable {
 /// behavior engine. Contains no screen contents — only coarse signals.
 public enum AwarenessEvent: Equatable, Sendable {
     case appActivated(AppInfo)
+    /// An app was just opened (launched), not merely switched to.
+    case appLaunched(AppInfo)
+    /// Spotify / Apple Music started, paused, stopped or changed track.
+    case music(NowPlaying)
     case rapidSwitching(count: Int)
     case userIdle(seconds: Double)
     case userReturned(afterSeconds: Double)

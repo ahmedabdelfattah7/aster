@@ -15,7 +15,7 @@
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
   <img alt="Touch Bar" src="https://img.shields.io/badge/Touch%20Bar-native-D97757">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2ea44f">
-  <img alt="82 tests" src="https://img.shields.io/badge/tests-82%20passing-2ea44f">
+  <img alt="98 tests" src="https://img.shields.io/badge/tests-98%20passing-2ea44f">
   <img alt="Idle CPU" src="https://img.shields.io/badge/idle%20CPU-~0.3%25-blue">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-yellow"></a>
 </p>
@@ -56,8 +56,8 @@ Touch Bar get a floating desktop companion instead.
 |  |  |
 |---|---|
 | 🎛 **Real Touch Bar app** | Lives in the Control Strip over every app, and pops out a full-width stage. Detects the hardware via IOKit and never fakes a Touch Bar with a window. |
-| 🐣 **Feels alive** | 16 faces, 7 accessories, 18 moves. It blinks, breathes, looks around, chases bugs, plays peekaboo, sneezes and talks in its sleep. |
-| 👀 **Watches you work, privately** | Reacts to Xcode, Android Studio, VS Code, Terminal, Spotify, Zoom… using only the frontmost app's bundle ID. No screenshots, no network. |
+| 🐣 **Feels alive** | 16 faces, 7 accessories, 19 moves. It blinks, breathes, looks around, chases bugs, plays peekaboo, sneezes and talks in its sleep. |
+| 👀 **Watches you work, privately** | Reacts to Xcode, Android Studio, VS Code, Terminal and Zoom using only the frontmost app's bundle ID. Opening **Claude** or **Antigravity** gets a special hello, and it grooves along when **Spotify** or **Apple Music** plays. No screenshots, no network. |
 | ⏱ **Looks after you** | Break reminders after 1, 2 and 3 hours of real coding time. Naps when you step away and stretches when you're back. |
 | 📝 **Your notes, your voice** | A plain Markdown file of reminders, jokes and quotes, with `@every 30m` and `@at 9:45` schedules. Check off a `[ ]` task and Aster celebrates. Edits reload instantly. |
 | ⏰ **Alerts you can trust** | Timed alerts from a JSON file, such as medicine, daily goals or water. Each one shows a colored banner with a **Done** button on the Touch Bar and sends a macOS notification with sound. It re-appears every 15 min until done, up to 4 times. Encouraging phrases rotate in between. |
@@ -108,7 +108,8 @@ meetings), party hat (celebrations), nightcap (quiet hours), coffee (mornings, A
 tiny laptop (coding).
 
 **Moves:** look around, hop, wander, stretch, yawn, dance, spin, sneeze, peekaboo, chase a bug, wave,
-facepalm, faint, shiver, nod, shake head, celebrate, twinkle.
+facepalm, faint, shiver, nod, shake head, celebrate, twinkle, levitate. Plus a head-bobbing groove while
+music plays.
 
 <details>
 <summary><b>Screenshots from a real Touch Bar</b></summary>
@@ -234,15 +235,16 @@ soon. Recently shown lines are held back for a while. Removing a line takes effe
 <details>
 <summary><b>All <code># React:</code> situations</b></summary>
 
-`xcode` · `vscode` · `android-studio` · `jetbrains` · `cursor` · `editor` · `terminal` · `simulator` ·
-`claude` · `chat` · `meeting` · `music` · `video` · `design` · `mail` · `finder` · `notes-app` ·
+`xcode` · `vscode` · `android-studio` · `antigravity` · `antigravity-open` · `jetbrains` · `cursor` · `editor` ·
+`terminal` · `simulator` · `claude` · `claude-open` · `music-started` · `music-track` · `music-stopped` · `chat` · `meeting` · `music` · `video` · `design` · `mail` · `finder` · `notes-app` ·
 `youtube` · `social` · `stackoverflow` · `github` · `docs` · `idle` · `back` · `bored` · `long-session` ·
 `stopped-coding` · `rapid-switch` · `tests-started` · `tests-passed` · `tests-failed` · `tests-done` ·
 `build-passed` · `build-failed` · `commit` · `task-done` · `poke` · `poke-spam` · `woken` ·
 `picked-up` · `dropped` · `hello` · `morning` · `lunch` · `late-night` · `friday` · `goodnight` ·
 `quip` · `sleep-talk` · `peekaboo` · `bug-caught` · `bug-escaped`
 
-Placeholders: `{duration}` · `{task}` · `{minutes}`
+Placeholders: `{duration}` · `{task}` · `{minutes}` · `{track}` · `{artist}` · `{player}`.
+Lines whose placeholder has no value, such as `{track}` on the radio, are skipped automatically.
 
 </details>
 
@@ -355,7 +357,8 @@ network code**, and by default **no permissions** at all.
 
 | Signal | How | Permission |
 |---|---|---|
-| Frontmost app | `NSWorkspace` notifications: bundle ID only, never window titles | none |
+| Frontmost app, app launches | `NSWorkspace` notifications: bundle ID only, never window titles | none |
+| Music playing | the "playback changed" broadcasts Spotify and Apple Music send to every app (play/pause, track, artist). Read in memory, never stored | none |
 | Idle / back | IOKit `HIDIdleTime`: seconds since the last input, never *which* keys | none |
 | Coding-session length | the two signals above | none |
 | Tests running | names of your own processes (`flutter_tester`, `xctest`, …), matched in memory, never stored | none |
@@ -371,7 +374,13 @@ network code**, and by default **no permissions** at all.
 - **Android Studio** → glasses and coffee: "Gradle sync? See you next week."
 - **Terminal, iTerm, Warp, Ghostty** → *serious*, sometimes sunglasses
 - **YouTube** (opt-in) → *disappointed*; **Stack Overflow** → *thinking*; **Claude** → *love*
-- **Spotify, Music** → headphones and dancing; **Zoom, FaceTime** → goes quiet (meeting mode)
+- **Open Claude** → heart eyes, hearts and a wave: "Claude's here! My favorite. 🧡"
+- **Open Antigravity** → Aster **levitates**: "Antigravity! I feel lighter already."
+- **Switching back** to Claude or Antigravity → its own lines, at most once every 10 min
+- **Music starts** on Spotify or Apple Music → headphones on, a dance, and maybe a word about the track
+  ("Ooh, {track}! Good pick."). While it plays, Aster **bobs to the beat** with little notes.
+  New tracks get the occasional comment; pausing takes the headphones off.
+- **Zoom, FaceTime** → goes quiet (meeting mode)
 - **⌘-Tab frenzy** → a dizzy spin: "Make up your mind!"
 - **5 min idle** → yawns and falls asleep; **you're back** → wakes up and stretches
 - **1 h / 2 h / 3 h of coding** → break reminders; **4 h** → naps at its desk
@@ -405,7 +414,7 @@ before editing the file by hand.
 | `touchBarPinned` | `false` | keep the stage open so the alert or phrase is always visible |
 | `floatingMode` | `auto` | `auto` (only without a Touch Bar) · `always` · `never` |
 | `floatingAlwaysOnTop` · `floatingScale` | `true` · `4` | |
-| `awarenessEnabled` · `reactToApps` · `trackCodingSessions` · `detectTests` · `watchCursor` | `true` | |
+| `awarenessEnabled` · `reactToApps` · `reactToMusic` · `trackCodingSessions` · `detectTests` · `watchCursor` | `true` | |
 | `browserAwareness` | `false` | opt-in |
 | `notesPath` | — | a custom notes file |
 | `hotkeysEnabled` | `true` | |
@@ -453,6 +462,8 @@ aster done "Fix the login bug"
 | `aster://event/tests?status=start\|pass\|fail&tool=flutter` | test runs |
 | `aster://event/build?status=pass\|fail` · `aster://event/commit` · `aster://event/task?name=…` | dev events |
 | `aster://debug/app?bundle=com.apple.dt.Xcode` | simulate switching apps |
+| `aster://debug/launch?bundle=com.google.antigravity-ide` | simulate opening an app |
+| `aster://debug/music?player=spotify&state=playing&track=…&artist=…` | simulate music (`state=paused` to stop) |
 | `aster://debug/site?host=youtube.com` · `aster://debug/idle?seconds=600` · `aster://debug/back` · `aster://debug/session?minutes=180` | simulate signals |
 | `aster://debug/page?name=faces` | open a stage page (`main` · `faces` · `tricks` · `remind`) |
 
@@ -507,13 +518,14 @@ falls back to the floating companion and says so in Settings, rather than crashi
 swift test
 ```
 
-The 82 tests cover:
+The 98 tests cover:
 
 - **notes:** parsing, schedules, checkboxes, comments, live reload with atomic saves
 - **picker:** no-repeat guarantees
 - **settings:** lenient JSON
 - **awareness:** app and site catalogs, test-process detection, idle/session/switch/moment trackers, scan speed
 - **brain:** quiet hours, DND, speech budget and spacing, cooldowns, sleep and wake, long sessions, test reactions, reminders, timers, poke escalation
+- **reactions:** Claude and Antigravity launches (one hello, not two), music start, track changes and pause, radio without track names
 - **alerts:** the default files, Cairo time, repeats, never carrying into the next dose, water not stacking, Sunday–Thursday, done-for-today, catch-up after sleep, restarts, the phrase deck
 - **animation:** all 16 faces are distinct, the sprite stays in bounds, every action finishes, drag and drop, determinism
 
@@ -562,6 +574,9 @@ log stream --predicate 'subsystem == "dev.aster.companion"' --level debug
 - **Browser awareness** supports Safari and Chromium browsers (Chrome, Arc, Brave, Edge, Vivaldi,
   Opera), not Firefox.
 - **Focus modes** can't be read without special entitlements, so use quiet hours or DND.
+- **Music is noticed on change.** Players only announce play, pause and track changes, so music that
+  was already playing when Aster started is noticed at the next change.
+- **Quiet hours win.** At night, launch and music reactions are silent and Aster keeps sleeping.
 - **Timers** like "remind me in 25 min" don't survive quitting the app.
 - **Alerts need an awake Mac.** Nothing fires while it sleeps or is shut down. Missed alerts catch up
   on wake only within their re-appearance window.

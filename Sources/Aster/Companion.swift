@@ -17,6 +17,7 @@ final class Companion {
     let engine: BehaviorEngine
     let activity = ActivityMonitor()
     let tests = TestRunDetector()
+    let music = MusicMonitor()
     let browser = BrowserPeek()
     let touchBarStatus: TouchBarSupport.Status
 
@@ -60,6 +61,7 @@ final class Companion {
 
         activity.onEvent = { [weak self] e in self?.handle(e) }
         tests.onEvent = { [weak self] e in self?.handle(e) }
+        music.onEvent = { [weak self] e in self?.handle(e) }
 
         statusMenu = StatusMenu(companion: self)
         configureSurfaces()
@@ -177,6 +179,7 @@ final class Companion {
             if let a = engine.outfit[slot] { animator.apply(.wear(a)) }
         }
         if engine.isAsleep { animator.apply(.sleep) }
+        if engine.nowPlaying != nil { animator.apply(.groove(true)) }
     }
 
     private var animators: [Animator] {
@@ -341,6 +344,7 @@ final class Companion {
         c.doNotDisturbUntil = s.doNotDisturbUntil
         c.meetingMode = s.meetingMode
         c.reactToApps = s.awarenessEnabled && s.reactToApps
+        c.reactToMusic = s.awarenessEnabled && s.reactToMusic
         c.sleepAfterIdle = s.sleepAfterIdleMinutes * 60
         return c
     }
@@ -364,6 +368,12 @@ final class Companion {
             activity.start()
         }
         if settings.awarenessEnabled && settings.detectTests { tests.start() } else { tests.stop() }
+        if settings.awarenessEnabled && settings.reactToMusic {
+            music.start()
+        } else if music.isRunning {
+            music.stop()
+            dispatch([.groove(false)])
+        }
     }
 
     private func configureHotKeys() {

@@ -135,6 +135,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let id = query("bundle") {
                     companion.handle(.appActivated(AppInfo(bundleID: id, name: id, kind: AppCatalog.kind(forBundleID: id))))
                 }
+            case "launch":
+                if let id = query("bundle") {
+                    companion.handle(.appLaunched(AppInfo(bundleID: id, name: id, kind: AppCatalog.kind(forBundleID: id))))
+                }
+            case "music":
+                let player: MusicPlayer = query("player") == "applemusic" ? .appleMusic : .spotify
+                companion.handle(.music(NowPlaying(player: player, isPlaying: query("state") != "paused",
+                                                   track: query("track"), artist: query("artist"))))
             case "site":
                 if let host = query("host") { companion.handle(.browsing(SiteCatalog.kind(forHost: host), host: host)) }
             case "idle":

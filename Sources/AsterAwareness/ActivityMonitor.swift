@@ -37,6 +37,12 @@ public final class ActivityMonitor {
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
             self?.activated(app)
         })
+        observers.append(center.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            let info = Self.info(for: app)
+            guard info.bundleID != self.ownBundleID else { return }
+            self.onEvent?(.appLaunched(info))
+        })
         observers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             self?.onEvent?(.systemWillSleep)
         })

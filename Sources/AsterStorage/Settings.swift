@@ -51,6 +51,8 @@ public struct AsterSettings: Codable, Equatable, Sendable {
     // Awareness
     public var awarenessEnabled = true
     public var reactToApps = true
+    /// Groove along when Spotify / Apple Music plays.
+    public var reactToMusic = true
     public var trackCodingSessions = true
     public var detectTests = true
     public var watchCursor = true
@@ -77,7 +79,7 @@ public struct AsterSettings: Codable, Equatable, Sendable {
         case floatingMode, floatingAlwaysOnTop, floatingScale, floatingX, floatingY
         case autonomous, activityLevel, chattiness, remindersEnabled, reminderIntervalMinutes
         case sleepAfterIdleMinutes, quietHoursEnabled, quietStart, quietEnd, doNotDisturbUntil, meetingMode
-        case awarenessEnabled, reactToApps, trackCodingSessions, detectTests, watchCursor, browserAwareness
+        case awarenessEnabled, reactToApps, reactToMusic, trackCodingSessions, detectTests, watchCursor, browserAwareness
         case notesPath, hotkeysEnabled
     }
 
@@ -110,6 +112,7 @@ public struct AsterSettings: Codable, Equatable, Sendable {
         meetingMode = v(.meetingMode, d.meetingMode)
         awarenessEnabled = v(.awarenessEnabled, d.awarenessEnabled)
         reactToApps = v(.reactToApps, d.reactToApps)
+        reactToMusic = v(.reactToMusic, d.reactToMusic)
         trackCodingSessions = v(.trackCodingSessions, d.trackCodingSessions)
         detectTests = v(.detectTests, d.detectTests)
         watchCursor = v(.watchCursor, d.watchCursor)

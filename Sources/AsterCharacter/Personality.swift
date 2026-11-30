@@ -8,7 +8,12 @@
 /// used in the notes file (`# React: <key>`).
 public enum Trigger: String, CaseIterable, Sendable {
     // Apps
-    case xcode, vscode
+    case xcode, vscode, antigravity
+    case claudeOpened = "claude-open"
+    case antigravityOpened = "antigravity-open"
+    case musicStarted = "music-started"
+    case musicTrack = "music-track"
+    case musicStopped = "music-stopped"
     case androidStudio = "android-studio"
     case jetbrains, cursor, editor, terminal, simulator, claude
     case browser, chat, meeting, music, video, design, mail, finder, notesApp = "notes-app"
@@ -105,6 +110,45 @@ public enum Lines {
             "Oh hey, family!",
             "Say hi to the big one for me.",
             "Ooh, asking the expert?",
+            "Claude again? Good choice.",
+            "Tell Claude I said hi. Coral to coral.",
+        ],
+        .claudeOpened: [
+            "Claude's here! My favorite. 🧡",
+            "Oh hey, it's the big sibling!",
+            "Claude just woke up. Ask it something cool.",
+            "Family reunion! Hi Claude!",
+            "Opening Claude? Smart human.",
+        ],
+        .antigravity: [
+            "Antigravity again. Hold on to something.",
+            "Back in Antigravity. Feet off the ground!",
+            "Gravity is optional in here.",
+        ],
+        .antigravityOpened: [
+            "Antigravity! I feel lighter already.",
+            "Whoa, I'm floating! Is that you, Antigravity?",
+            "Gravity? Never heard of her.",
+            "Antigravity is open. Nobody look down.",
+            "Up, up, and… compiling.",
+        ],
+        .musicStarted: [
+            "Ooh, {track}! Good pick.",
+            "{artist}? Okay, I'll dance.",
+            "Music on {player}! Headphones: on.",
+            "Is this a banger? It's a banger.",
+            "Coding with music hits different.",
+        ],
+        .musicTrack: [
+            "Ooh, {track}.",
+            "Now playing: {track}. I approve.",
+            "{artist}! You've got taste.",
+            "New song, new energy.",
+        ],
+        .musicStopped: [
+            "Aww, the music stopped.",
+            "Silence. Focus mode?",
+            "Taking off the headphones.",
         ],
         .browser: [
             "Researching, or 'researching'?",
