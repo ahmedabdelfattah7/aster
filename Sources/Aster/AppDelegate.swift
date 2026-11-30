@@ -1,0 +1,150 @@
+import AppKit
+import AsterAwareness
+import AsterBehavior
+import AsterCharacter
+import os
+
+struct LaunchOptions {
+    var forceFloating = false
+    var noTouchBar = false
+    var renderGallery: String?
+    var renderIconset: String?
+    var snapshotTouchBar: String?
+    var renderDemo: String?
+
+    init(arguments: [String] = CommandLine.arguments) {
+        var it = arguments.dropFirst().makeIterator()
+        while let arg = it.next() {
+            switch arg {
+            case "--floating": forceFloating = true
+            case "--no-touchbar": noTouchBar = true
+            case "--render-gallery": renderGallery = it.next()
+            case "--render-iconset": renderIconset = it.next()
+            case "--snapshot-touchbar": snapshotTouchBar = it.next()
+            case "--render-demo": renderDemo = it.next()
+            default: break
+            }
+        }
+    }
+
+    var isOneShot: Bool { renderGallery != nil || renderIconset != nil || snapshotTouchBar != nil || renderDemo != nil }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var companion: Companion?
+    private let options = LaunchOptions()
+    private let log = Logger(subsystem: "dev.aster.companion", category: "app")
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSAppleEventManager.shared().setEventHandler(
+            self, andSelector: #selector(handleURLEvent(_:reply:)),
+            forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL)
+        )
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if options.isOneShot {
+            Gallery.run(options)
+            exit(0)
+        }
+        NSApp.setActivationPolicy(.accessory)
+        let companion = Companion(options: options)
+        self.companion = companion
+        companion.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        companion?.shutdown()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        companion?.openSettings()
+        return true
+    }
+
+    // MARK: aster:// URLs
+
+    @objc private func handleURLEvent(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
+        guard let string = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
+              let url = URL(string: string) else { return }
+        DispatchQueue.main.async { [weak self] in self?.route(url) }
+    }
+
+    /// See README → "Shell hooks & URL scheme".
+    func route(_ url: URL) {
+        guard url.scheme == "aster", let companion else { return }
+        let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        func query(_ name: String) -> String? { parts?.queryItems?.first { $0.name == name }?.value }
+        let command = url.host ?? ""
+        let path = url.pathComponents.filter { $0 != "/" }
+        log.info("URL command: \(command, privacy: .public) \(path, privacy: .public)")
+
+        switch command {
+        case "say":
+            if let text = query("text"), !text.isEmpty { companion.interact(.say(String(text.prefix(200)))) }
+        case "next":
+            companion.interact(.nextSentence)
+        case "remind":
+            if let minutes = query("in").flatMap(Double.init) {
+                companion.interact(.remindIn(minutes: minutes, text: query("text")))
+            } else {
+                companion.interact(.nextReminder)
+            }
+        case "face":
+            if let name = path.first, let face = Face(rawValue: name) { companion.interact(.setFace(face)) }
+        case "do":
+            if let name = path.first, let action = CharacterAction(rawValue: name) { companion.interact(.perform(action)) }
+        case "celebrate":
+            companion.interact(.perform(.celebrate))
+        case "stage":
+            companion.touchBar?.toggle()
+        case "event":
+            let status = query("status")?.lowercased()
+            let ok = ["pass", "passed", "ok", "success", "0", "true"].contains(status ?? "")
+            switch path.first {
+            case "tests":
+                let tool = query("tool") ?? "tests"
+                if status == "start" {
+                    companion.handle(.testsStarted(tool: tool))
+                } else {
+                    companion.handle(.testsFinished(tool: tool, outcome: ok ? .passed : .failed))
+                }
+            case "build": companion.handle(.buildFinished(success: ok))
+            case "commit": companion.handle(.committed)
+            case "task": companion.handle(.taskCompleted(query("name") ?? "a task"))
+            default: break
+            }
+        case "debug":
+            // Simulate awareness events (handy for trying reactions).
+            switch path.first {
+            case "app":
+                if let id = query("bundle") {
+                    companion.handle(.appActivated(AppInfo(bundleID: id, name: id, kind: AppCatalog.kind(forBundleID: id))))
+                }
+            case "site":
+                if let host = query("host") { companion.handle(.browsing(SiteCatalog.kind(forHost: host), host: host)) }
+            case "idle":
+                companion.handle(.userIdle(seconds: query("seconds").flatMap(Double.init) ?? 600))
+            case "back":
+                companion.handle(.userReturned(afterSeconds: query("seconds").flatMap(Double.init) ?? 600))
+            case "session":
+                companion.handle(.codingMilestone(minutes: query("minutes").flatMap(Int.init) ?? 180))
+            case "page":
+                companion.touchBar?.show(page: query("name") ?? "main")
+            default: break
+            }
+        default:
+            break
+        }
+    }
+}
+
+@main
+enum AsterMain {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.run()
+    }
+}
