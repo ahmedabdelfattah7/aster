@@ -127,6 +127,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(action("Open Alerts File") { c.openAlertsFile() })
         menu.addItem(action("Open Phrases File") { c.openPhrasesFile() })
         menu.addItem(.separator())
+        if LaunchAtLogin.isAvailable {
+            menu.addItem(toggle("Open at Login", on: LaunchAtLogin.isEnabled) { c.setOpenAtLogin(!LaunchAtLogin.isEnabled) })
+        }
         menu.addItem(action("Settings…", key: ",", mods: [.command]) { c.openSettings() })
         menu.addItem(action("Quit Aster", key: "q", mods: [.command]) { NSApp.terminate(nil) })
         return menu

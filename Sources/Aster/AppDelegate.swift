@@ -110,6 +110,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         case "celebrate":
             companion.interact(.perform(.celebrate))
+        case "login":
+            companion.setOpenAtLogin(query("enable") != "0")
         case "stage":
             companion.touchBar?.toggle()
         case "event":

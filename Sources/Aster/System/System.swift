@@ -115,6 +115,20 @@ enum LaunchAtLogin {
         isAvailable && SMAppService.mainApp.status == .enabled
     }
 
+    /// For logs and Settings: enabled / notRegistered / requiresApproval / notFound.
+    static var statusText: String {
+        guard isAvailable else { return "unavailable (not running from an .app)" }
+        switch SMAppService.mainApp.status {
+        case .enabled: return "enabled"
+        case .notRegistered: return "off"
+        case .requiresApproval: return "waiting for approval in System Settings → General → Login Items"
+        case .notFound: return "not found"
+        @unknown default: return "unknown"
+        }
+    }
+
+    /// Registers Aster (the copy that's running now) as a login item.
+    /// Returns an error message, or nil on success.
     static func set(_ enabled: Bool) -> String? {
         guard isAvailable else { return "Run Aster from its .app bundle to enable this." }
         do {

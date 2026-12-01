@@ -81,6 +81,7 @@ final class Companion {
 
         observeScreenState()
         startTimers()
+        log.info("Open at login: \(LaunchAtLogin.statusText, privacy: .public) — \(Bundle.main.bundlePath, privacy: .public)")
         dispatch(engine.start(now: Date()))
         // Learn what you are doing right now (the hello bubble blocks any extra speech).
         if settings.awarenessEnabled, let app = activity.frontmost { handle(.appActivated(app)) }
@@ -445,6 +446,18 @@ final class Companion {
         notesStore.reload()
         let count = notesStore.document.items.count
         interact(.say("Reloaded! \(count) notes in my brain."))
+    }
+
+    /// Start Aster automatically when you log in (and so after a restart).
+    func setOpenAtLogin(_ on: Bool) {
+        if let error = LaunchAtLogin.set(on) {
+            log.error("Open at login failed: \(error, privacy: .public)")
+            interact(.say("Couldn't change that: \(error)"))
+        } else {
+            log.info("Open at login: \(LaunchAtLogin.statusText, privacy: .public)")
+            interact(.say(on ? "I'll be here every time you log in. 🧡" : "Okay, I won't start at login."))
+        }
+        statusMenu?.rebuild()
     }
 
     func openSettings() {

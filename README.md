@@ -88,7 +88,11 @@ menu bar. There's no Dock icon.
 | `--install` | also copy it to `~/Applications` |
 | `--run` | also launch it |
 
-**Launch at login:** menu bar icon → Settings… → General → *Launch at login*.
+**Start automatically:** menu bar icon → **Open at Login**, or run
+`open -g "aster://login?enable=1"`. Aster then starts every time you log in, including after a
+restart. It's a standard macOS login item, listed under System Settings → General → Login Items,
+and it survives rebuilds with `--install`. Install to `~/Applications` first, because the login item
+remembers where the app was when you turned it on.
 **Quit:** menu bar icon → *Quit Aster*.
 
 > [!TIP]
@@ -458,6 +462,7 @@ aster done "Fix the login bug"
 | `aster://remind` · `aster://remind?in=25&text=Stretch` | the next reminder · a timer |
 | `aster://face/love` · `aster://do/dance` · `aster://celebrate` | faces and tricks |
 | `aster://stage` | toggle the Touch Bar stage |
+| `aster://login?enable=1` · `aster://login?enable=0` | start at login: on · off |
 | `aster://alerts/done` · `aster://alerts/phrase` | Done for the current alert · next phrase |
 | `aster://event/tests?status=start\|pass\|fail&tool=flutter` | test runs |
 | `aster://event/build?status=pass\|fail` · `aster://event/commit` · `aster://event/task?name=…` | dev events |
@@ -590,6 +595,7 @@ log stream --predicate 'subsystem == "dev.aster.companion"' --level debug
 | Aster isn't in the Touch Bar | System Settings → Keyboard → Touch Bar Settings → *App Controls* with **Show Control Strip** on. Then switch apps once, or press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd>. |
 | `screencapture -b` gives a black image | The Touch Bar turns off after a minute without input. Touch the keyboard. |
 | Permissions keep resetting | Ad-hoc signing changes on every build. See the tip in [Quick start](#quick-start). |
+| Aster doesn't start after a restart | Menu → **Open at Login** should be checked. If macOS says it's *waiting for approval*, switch Aster on in System Settings → General → Login Items. |
 | Start fresh | Quit Aster and delete `~/Library/Application Support/Aster/`. |
 
 ## License
