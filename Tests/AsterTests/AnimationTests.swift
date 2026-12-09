@@ -28,8 +28,10 @@ final class AnimationTests: XCTestCase {
                        Outfit(eyes: .shades, head: .partyHat, hands: .laptop), Outfit(head: .nightcap)]
         for face in Face.allCases {
             for outfit in outfits {
+                let d = SpriteRenderer.defaultDetail
                 for p in SpriteRenderer.characterPixels(still(face, outfit: outfit), outline: true) {
-                    XCTAssert((-2...17).contains(p.x) && (-4...15).contains(p.y), "\(face) pixel out of bounds: \(p)")
+                    XCTAssert((-2 * d..<17 * d).contains(p.x) && (-3 * d..<15 * d).contains(p.y),
+                              "\(face) pixel out of bounds: \(p)")
                 }
             }
         }
@@ -40,8 +42,33 @@ final class AnimationTests: XCTestCase {
         let right = SpriteRenderer.characterPixels(f, outline: false)
         f.mirrored = true
         let left = SpriteRenderer.characterPixels(f, outline: false)
-        XCTAssertTrue(right.contains { $0.x == 15 && $0.ink == .cup })
-        XCTAssertTrue(left.contains { $0.x == -1 && $0.ink == .cup })
+        let d = SpriteRenderer.defaultDetail
+        XCTAssertTrue(right.contains { $0.x >= 14 * d && $0.ink == .cup }, "can in his right hand")
+        XCTAssertTrue(left.contains { $0.x < 1 * d && $0.ink == .cup }, "…and in his left when facing left")
+        // A mirrored sprite is the exact reflection of the original.
+        let width = SpriteRenderer.size * d
+        XCTAssertEqual(Set(left), Set(right.map { ArtPixel(width - 1 - $0.x, $0.y, $0.ink) }))
+    }
+
+    func testDetailScalesTheArtSmoothly() {
+        // The same pose at twice the detail covers the same area with 4× the pixels.
+        let f = still(.happy)
+        let coarse = SpriteRenderer.characterPixels(f, outline: false, detail: 3).count
+        let fine = SpriteRenderer.characterPixels(f, outline: false, detail: 6).count
+        XCTAssertEqual(Double(fine) / Double(coarse), 4, accuracy: 0.25)
+        // Fine enough for real detail: the eyes have a shine.
+        XCTAssertTrue(SpriteRenderer.characterPixels(f, outline: false).contains { $0.ink == .shine })
+    }
+
+    func testSceneLayersLineUp() {
+        var f = still(.neutral)
+        f.x = 10
+        let d = 4
+        let scene = SpriteRenderer.scene(f, groundTop: 5, outline: false, detail: d)
+        let body = SpriteRenderer.characterPixels(f, outline: false, detail: d)
+        let shifted = Set(body.map { ArtPixel($0.x + 10 * d, $0.y + 5 * d, $0.ink) })
+        XCTAssertTrue(shifted.isSubset(of: Set(scene)))
+        XCTAssertTrue(scene.contains { $0.ink == .shadow && $0.y >= 19 * d }, "shadow on the ground")
     }
 
     func testWalkingReachesTheTarget() {

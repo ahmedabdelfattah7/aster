@@ -46,7 +46,7 @@ final class ReactionsTests: XCTestCase {
     func testOpeningClaudeAlwaysGetsAHello() {
         let e = engine()
         let out = e.handle(.appLaunched(claude), now: noon())
-        XCTAssertTrue(out.contains(.burst(.hearts)))
+        XCTAssertTrue(out.contains(.burst(.sparkles)))
         XCTAssertTrue(out.contains(.flash(.love, seconds: 3)))
         XCTAssertEqual(says(out).count, 1)
         XCTAssertTrue(Lines.pool(for: .claudeOpened).contains(says(out)[0]))

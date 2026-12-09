@@ -2,14 +2,16 @@
 /// lets the renderer stay platform-free and testable; the app maps inks to
 /// CGColors once.
 public enum Ink: UInt8, CaseIterable, Sendable {
+    // Hoodie (`body` = the hood & hoodie), face, outline
     case body, bodyShade, bodyLight, outline
-    case eye, shine, mouth, tongue, blush
+    case face, eye, eyeDim, shine, hype, brow, mouth, tongue, blush
     case star, starCore, starDim
     case frame, rim, lens, glint
     case phones, phonesAccent
     case cup, coffee
     case hatA, hatB, hatPom, cap, capPom
     case laptop, laptopDark, screenGlow
+    case neon, pants, sneaker, sole, phoneScreen
     case sweat, zzz, heart, anger, note, sparkle, question
     case confettiA, confettiB, confettiC, confettiD
     case dust, steam, bug, shadow
@@ -26,18 +28,25 @@ public struct RGBA: Equatable, Sendable {
     }
 }
 
+/// The first version's colors: Claude's coral everywhere (hood, face, hands),
+/// warm shading, dark brown eyes with a bright shine, a peach starburst with
+/// a cream core, and cream sneakers.
 public enum Palette {
-    /// Aster's body is Claude's warm coral / terracotta.
+    /// Claude's coral orange — Aster's signature color.
     public static let coral = RGBA(hex: 0xD97757)
+    public static let orange = coral
 
     public static func color(_ ink: Ink, dark: Bool) -> RGBA {
         switch ink {
-        case .body: coral
+        case .body, .face: coral
         case .bodyShade: RGBA(hex: 0xB65C3E)
         case .bodyLight: RGBA(hex: 0xEDA586)
         case .outline: dark ? RGBA(hex: 0x1A0E0A, alpha: 0.9) : RGBA(hex: 0x3E1D12, alpha: 0.9)
         case .eye, .mouth: RGBA(hex: 0x2A1712)
         case .shine: RGBA(hex: 0xFFF6EC)
+        case .eyeDim: RGBA(hex: 0x9C5D47)
+        case .hype: RGBA(hex: 0xFF5D8F)
+        case .brow: RGBA(hex: 0x5A2E1F)
         case .tongue: RGBA(hex: 0xF27D8C)
         case .blush: RGBA(hex: 0xF49A90)
         case .star: RGBA(hex: 0xF3A07B)
@@ -59,6 +68,11 @@ public enum Palette {
         case .laptop: RGBA(hex: 0xAEB6C1)
         case .laptopDark: RGBA(hex: 0x6E7681)
         case .screenGlow: RGBA(hex: 0xE4F3FF)
+        case .neon: RGBA(hex: 0x8FD3FF)
+        case .pants: RGBA(hex: 0xB65C3E)
+        case .sneaker: RGBA(hex: 0xFFF1E4)
+        case .sole: RGBA(hex: 0xB65C3E)
+        case .phoneScreen: RGBA(hex: 0xE4F3FF)
         case .sweat: RGBA(hex: 0x7CC8FF)
         case .zzz: RGBA(hex: 0xC9D4FF)
         case .heart: RGBA(hex: 0xFF5D8F)
@@ -78,7 +92,8 @@ public enum Palette {
     }
 }
 
-/// Tiny bitmaps for particles and effects. `#` = filled.
+/// Particle shapes. The rows give each glyph's footprint in art units (`#` =
+/// filled); the renderer draws a smooth version inside that box.
 public enum Glyph: String, CaseIterable, Sendable {
     case dot, dash, zSmall, zBig, heartSmall, heartBig, note, question, exclamation
     case sparklePlus, sparkleCross, drop, bugA, bugB, speechHint, angerMark
@@ -89,7 +104,7 @@ public enum Glyph: String, CaseIterable, Sendable {
         case .dash: ["##"]
         case .zSmall: ["###", ".#.", "###"]
         case .zBig: ["####", "..#.", ".#..", "####"]
-        case .heartSmall: ["#.#", "###", ".#."]
+        case .heartSmall: [".#.", "###", ".#."]
         case .heartBig: [".#.#.", "#####", ".###.", "..#.."]
         case .note: ["..##", "..#.", "###.", "##.."]
         case .question: [".##.", "...#", "..#.", "....", "..#."]

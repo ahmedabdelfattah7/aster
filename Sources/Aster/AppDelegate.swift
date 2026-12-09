@@ -2,6 +2,7 @@ import AppKit
 import AsterAwareness
 import AsterBehavior
 import AsterCharacter
+import AsterStorage
 import os
 
 struct LaunchOptions {
@@ -54,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             exit(0)
         }
         NSApp.setActivationPolicy(.accessory)
+        NSApp.mainMenu = Self.makeMainMenu()
         timerActivity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiatedAllowingIdleSystemSleep], reason: "Timed alerts and reminders")
         let companion = Companion(options: options)
@@ -68,6 +70,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         companion?.openSettings()
         return true
+    }
+
+    /// Menu-bar apps have no visible menu bar, but text fields still need an
+    /// Edit menu: ⌘V/⌘C/⌘X/⌘A/⌘Z are delivered through it. Without this,
+    /// pasting into Settings (e.g. the API key field) silently does nothing.
+    static func makeMainMenu() -> NSMenu {
+        let main = NSMenu()
+        func submenu(_ title: String, _ items: [NSMenuItem]) {
+            let menu = NSMenu(title: title)
+            items.forEach(menu.addItem)
+            let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            holder.submenu = menu
+            main.addItem(holder)
+        }
+        func item(_ title: String, _ action: String, _ key: String, _ mods: NSEvent.ModifierFlags = [.command]) -> NSMenuItem {
+            let i = NSMenuItem(title: title, action: NSSelectorFromString(action), keyEquivalent: key)
+            i.keyEquivalentModifierMask = mods
+            return i
+        }
+        submenu("Aster", [item("Quit Aster", "terminate:", "q")])
+        submenu("Edit", [
+            item("Undo", "undo:", "z"),
+            item("Redo", "redo:", "z", [.command, .shift]),
+            .separator(),
+            item("Cut", "cut:", "x"),
+            item("Copy", "copy:", "c"),
+            item("Paste", "paste:", "v"),
+            item("Select All", "selectAll:", "a"),
+        ])
+        submenu("Window", [item("Close", "performClose:", "w")])
+        return main
     }
 
     // MARK: aster:// URLs
@@ -110,6 +143,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         case "celebrate":
             companion.interact(.perform(.celebrate))
+        case "ai":
+            if path.first == "phrases" { companion.ai?.refreshPhrasesIfStale(force: true) }
+        case "home":
+            let map: [String: Home] = ["auto": .auto, "touchbar": .touchBar, "dock": .dock, "both": .both]
+            if let name = path.first, let home = map[name.lowercased()] { companion.setHome(home) }
         case "login":
             companion.setOpenAtLogin(query("enable") != "0")
         case "stage":

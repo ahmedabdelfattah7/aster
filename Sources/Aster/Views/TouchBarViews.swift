@@ -10,8 +10,9 @@ protocol StageViewDelegate: AnyObject {
     func stageTapped(fraction: Double)
 }
 
-/// Art pixels are 1.5 pt = 3 device pixels on the Touch Bar's 2× panel, which
-/// keeps them perfectly crisp and leaves 5 rows of headroom for hops.
+/// One art unit is 1.5 pt = 3 device pixels on the Touch Bar's 2× panel; the
+/// renderer fills each unit with 3×3 fine pixels, so Aster is drawn at the
+/// panel's full resolution. 20 units tall leaves 5 rows of headroom for hops.
 enum TouchBarMetrics {
     static let scale: CGFloat = 1.5
     static let height: CGFloat = 30
@@ -73,8 +74,8 @@ final class StageView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         let f = lastFrame ?? animator.frame()
-        let pixels = SpriteRenderer.scene(f, groundTop: animator.stage.groundTop, outline: false)
-        PixelPainter.draw(pixels, in: ctx, origin: .zero, scale: TouchBarMetrics.scale, dark: true)
+        PixelPainter.drawScene(f, groundTop: animator.stage.groundTop, outline: false, in: ctx, origin: .zero,
+                               unitScale: TouchBarMetrics.scale, dark: true)
 
         if let text = lastBubble, let speech = animator.speech {
             let s = TouchBarMetrics.scale
@@ -189,12 +190,9 @@ final class MiniCharacterView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         let f = lastFrame ?? centeredFrame()
-        var pixels = SpriteRenderer.scene(f, groundTop: TouchBarMetrics.artHeight - SpriteRenderer.size, outline: false)
-        if hasMessage {
-            let hint = ParticleSprite(x: Self.artWidth - 5, y: 0, glyph: .speechHint, ink: .shine)
-            for (cx, cy) in hint.glyph.cells { pixels.append(ArtPixel(hint.x + cx, hint.y + cy, .shine)) }
-        }
-        PixelPainter.draw(pixels, in: ctx, origin: .zero, scale: TouchBarMetrics.scale, dark: true)
+        let hint = hasMessage ? [ParticleSprite(x: Self.artWidth - 5, y: 0, glyph: .speechHint, ink: .shine)] : []
+        PixelPainter.drawScene(f, groundTop: TouchBarMetrics.artHeight - SpriteRenderer.size, outline: false, extras: hint,
+                               in: ctx, origin: .zero, unitScale: TouchBarMetrics.scale, dark: true)
         if let alertColor {
             ctx.setFillColor(alertColor.cgColor)
             ctx.fillEllipse(in: CGRect(x: bounds.maxX - 8, y: 2, width: 7, height: 7))

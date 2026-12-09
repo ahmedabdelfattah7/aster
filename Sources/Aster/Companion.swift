@@ -24,6 +24,7 @@ final class Companion {
     private(set) var touchBar: TouchBarSurface?
     private(set) var floating: FloatingSurface?
     private(set) var alerts: AlertsController?
+    private(set) var ai: AIController?
     private var statusMenu: StatusMenu?
     private let hotKeys = HotKeys()
     private var settingsWindow: SettingsWindowController?
@@ -37,6 +38,11 @@ final class Companion {
     private var idleSeconds: Double = 0
     private var cancellables: Set<AnyCancellable> = []
     private var workspaceObservers: [NSObjectProtocol] = []
+    /// The alert whose bubble was last shown on the floating window.
+    private var alertBubble: (key: String, text: String)?
+    /// Bumped whenever Aster starts or stops talking, so a late AI line can
+    /// tell that something newer happened.
+    private var speechSerial = 0
     private let log = Logger(subsystem: "dev.aster.companion", category: "companion")
 
     var settings: AsterSettings { settingsStore.settings }
@@ -65,11 +71,14 @@ final class Companion {
 
         statusMenu = StatusMenu(companion: self)
         configureSurfaces()
+        let ai = AIController(companion: self)
+        self.ai = ai
         let alerts = options.alertsDirectory.map {
             AlertsController(companion: self, directory: URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath))
         } ?? AlertsController(companion: self)
         self.alerts = alerts
         alerts.start()
+        ai.start()
         configureAwareness()
         configureHotKeys()
 
@@ -124,17 +133,24 @@ final class Companion {
 
     // MARK: - Surfaces
 
+    /// Can this Mac show Aster in the Touch Bar at all?
+    var touchBarAvailable: Bool { !options.noTouchBar && touchBarStatus.usable }
+
     var wantsTouchBar: Bool {
-        !options.noTouchBar && settings.touchBarEnabled && touchBarStatus.usable
+        touchBarAvailable && [.auto, .touchBar, .both].contains(settings.home)
     }
 
     var wantsFloating: Bool {
         if options.forceFloating { return true }
-        switch settings.floatingMode {
-        case .always: return true
-        case .never: return !wantsTouchBar // never leave Aster homeless
-        case .auto: return !wantsTouchBar
+        switch settings.home {
+        case .dock, .both: return true
+        case .auto, .touchBar: return !wantsTouchBar // never leave Aster homeless
         }
+    }
+
+    /// Where Aster lives (menu, Settings, aster://home/…).
+    func setHome(_ home: Home) {
+        settingsStore.update { $0.home = home }
     }
 
     private func configureSurfaces() {
@@ -155,15 +171,22 @@ final class Companion {
             touchBar = nil
         }
 
+        // Switching between "on the Dock" and "anywhere" rebuilds the window.
+        if let surface = floating, surface.placement != settings.floatingPlacement {
+            surface.hide()
+            floating = nil
+        }
         if wantsFloating {
             if floating == nil {
-                let surface = FloatingSurface(companion: self, scale: settings.floatingScale)
-                if touchBar == nil { surface.animator.onEvent = { [weak self] e in self?.animatorEvent(e) } }
+                let surface = FloatingSurface(companion: self, scale: settings.floatingScale, placement: settings.floatingPlacement)
+                surface.dockPosition = settings.dockPosition
                 syncBody(surface.animator)
                 let origin = settings.floatingX.flatMap { x in settings.floatingY.map { CGPoint(x: x, y: $0) } }
                 surface.show(at: origin)
                 floating = surface
             }
+            // Only one body reports bug catches, or each one counts twice.
+            floating?.animator.onEvent = touchBar == nil ? { [weak self] e in self?.animatorEvent(e) } : nil
             floating?.setAlwaysOnTop(settings.floatingAlwaysOnTop)
             floating?.setScale(settings.floatingScale)
         } else if let surface = floating {
@@ -259,8 +282,28 @@ final class Companion {
         guard !directives.isEmpty else { return }
         wakeFrameRate()
         for d in directives {
+            switch d {
+            case .say, .stopSpeaking: speechSerial += 1
+            default: break
+            }
+            // Let the AI (if set up) put this situation in fresh words. The
+            // body reacts right away; the words follow a moment later — unless
+            // something newer was said meanwhile or Aster went quiet.
+            if case .say(let speech) = d, speech.context != nil, let ai, ai.isReady {
+                let serial = speechSerial
+                ai.rewrite(speech) { [weak self] final in
+                    guard let self, serial == self.speechSerial,
+                          !self.engine.isAsleep, !self.engine.isQuiet(at: Date()) else { return }
+                    self.speak(final)
+                }
+                continue
+            }
             touchBar?.apply(d)
-            floating?.apply(d)
+            if case .say = d, floatingShowsAlert {
+                // Keep the alert bubble up; the Touch Bar still gets the line.
+            } else {
+                floating?.apply(d)
+            }
             switch d {
             case .mood(let face): statusMenu?.refreshIcon(face: engine.isAsleep ? .sleeping : face)
             case .sleep: statusMenu?.refreshIcon(face: .sleeping)
@@ -269,6 +312,13 @@ final class Companion {
             default: break
             }
         }
+    }
+
+    private func speak(_ speech: Speech) {
+        touchBar?.apply(.say(speech))
+        if !floatingShowsAlert { floating?.apply(.say(speech)) }
+        log.info("says: \(speech.text, privacy: .public)")
+        wakeFrameRate()
     }
 
     func handle(_ event: AwarenessEvent) {
@@ -288,9 +338,11 @@ final class Companion {
         animators.forEach { $0.apply(.perform(.wave)) }
         touchBar?.setAlert(alerts?.top)
         touchBar?.presentAlert(for: alerts?.config.showOnTouchBarSeconds ?? 60)
-        if touchBar == nil {
-            floating?.apply(.say(Speech("⏰ " + inst.alert.label, style: .reminder, duration: 30)))
-        }
+        // On the Dock (or floating), the alert is a bubble — click it for Done.
+        let text = "⏰ " + inst.alert.label + "  ✓"
+        alertBubble = (inst.key, text)
+        speechSerial += 1
+        floating?.apply(.say(Speech(text, style: .reminder, duration: alerts?.config.showOnTouchBarSeconds ?? 60)))
         statusMenu?.rebuild()
         wakeFrameRate()
     }
@@ -301,7 +353,10 @@ final class Companion {
             animator.apply(.perform(.nod))
             animator.apply(.burst(.sparkles))
         }
-        if floating?.animator.speech?.style == .reminder { floating?.apply(.stopSpeaking) }
+        if alertBubble?.key == inst.key {
+            if floatingShowsAlert { floating?.apply(.stopSpeaking) }
+            alertBubble = nil
+        }
         statusMenu?.rebuild()
         wakeFrameRate()
     }
@@ -419,17 +474,40 @@ final class Companion {
         setDoNotDisturb(minutes: settings.isDoNotDisturb ? nil : 60)
     }
 
+    /// ⌃⌥F: add or remove the desktop/Dock Aster (never both homes off).
     func toggleFloating() {
-        settingsStore.update { s in
-            s.floatingMode = (floating == nil) ? .always : .never
+        if floating != nil {
+            setHome(touchBarAvailable ? .touchBar : .dock)
+        } else {
+            setHome(touchBarAvailable ? .both : .dock)
         }
     }
 
-    func floatingMoved(to origin: CGPoint) {
+    func floatingMoved(_ surface: FloatingSurface) {
+        let fraction = min(1, max(0, surface.dockFraction))
+        if surface.placement == .dock { surface.dockPosition = fraction }
         settingsStore.update {
-            $0.floatingX = origin.x
-            $0.floatingY = origin.y
+            if surface.placement == .dock {
+                $0.dockPosition = fraction
+            } else {
+                $0.floatingX = surface.origin.x
+                $0.floatingY = surface.origin.y
+            }
         }
+    }
+
+    /// Is the floating window still showing the last alert's bubble?
+    private var floatingShowsAlert: Bool {
+        guard let bubble = alertBubble, let speech = floating?.animator.speech else { return false }
+        return speech.style == .reminder && speech.text == bubble.text
+    }
+
+    /// Clicking an alert bubble marks that alert Done; otherwise it's a poke.
+    func floatingBubbleClicked() {
+        guard floatingShowsAlert, let key = alertBubble?.key else { return interact(.poke) }
+        alerts?.done(key: key)
+        floating?.apply(.stopSpeaking)
+        alertBubble = nil
     }
 
     func openNotes() {
@@ -455,7 +533,7 @@ final class Companion {
             interact(.say("Couldn't change that: \(error)"))
         } else {
             log.info("Open at login: \(LaunchAtLogin.statusText, privacy: .public)")
-            interact(.say(on ? "I'll be here every time you log in. 🧡" : "Okay, I won't start at login."))
+            interact(.say(on ? "I'll be here every time you log in." : "Okay, I won't start at login."))
         }
         statusMenu?.rebuild()
     }

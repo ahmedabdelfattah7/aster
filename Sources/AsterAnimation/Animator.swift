@@ -124,7 +124,7 @@ public final class Animator {
             switch e {
             case .surprised: burst(.exclamation)
             case .confused: burst(.question)
-            case .love: burst(.hearts)
+            case .love: burst(.sparkles, count: 3)
             case .annoyed: burst(.anger)
             case .celebrating: start(.celebrate)
             case .laughing: start(.hop)
@@ -212,6 +212,8 @@ public final class Animator {
         case .celebrate: 2.6
         case .twinkle: 1.0
         case .levitate: 3.4
+        case .phone: 4.5
+        case .sideEye: 2.4
         }
     }
 
@@ -321,8 +323,7 @@ public final class Animator {
         case .sneeze: once(0, at: 0.95) { burst(.sparkles) }
         case .peekaboo: once(0, at: 2.4) { burst(.exclamation) }
         case .celebrate:
-            once(0, at: 0) { burst(.confetti) }
-            once(1, at: 1.2) { burst(.confetti) }
+            once(0, at: 0.75) { burst(.sparkles, count: 4) }
         case .twinkle: once(0, at: 0) { burst(.sparkles) }
         case .levitate:
             once(0, at: 0.2) { burst(.sparkles) }
@@ -398,8 +399,7 @@ public final class Animator {
             return
         }
         switch expression {
-        case .love where Int(phase / 0.3) % 3 == 0: burst(.hearts, count: 1)
-        case .celebrating: burst(.confetti, count: 5)
+        case .celebrating where Int(phase / 0.3) % 6 == 0: burst(.sparkles, count: 2)
         case .nervous where Int(phase / 0.3) % 8 == 0: burst(.sweat)
         case .confused where Int(phase / 0.3) % 10 == 0: burst(.question)
         default: break
@@ -418,7 +418,7 @@ public final class Animator {
         let p = (time - a.start) / a.duration
         switch a.kind {
         case .hop: return (sin(p * .pi) * 4).rounded()
-        case .celebrate: return (abs(sin(p * 2 * .pi)) * 4).rounded()
+        case .celebrate: return 0 // no childish jumping
         case .levitate:
             if p < 0.15 { return (p / 0.15 * 4).rounded() }
             if p > 0.85 { return ((1 - p) / 0.15 * 4).rounded() }
@@ -507,10 +507,10 @@ public final class Animator {
         case .neutral:
             f.mouth = .smallSmile
         case .happy:
-            f.mouth = .smile; f.blush = true
+            f.mouth = .smile
         case .sleeping:
             f.eyes = .closed
-            f.mouth = Int(time / 1.8) % 2 == 0 ? .smallSmile : .o
+            f.mouth = Int(time / 1.8) % 2 == 0 ? .hidden : .o
             f.star = .dim
             f.bodyDrop = 2
         case .confused:
@@ -523,13 +523,13 @@ public final class Animator {
             gazeOverride = (1, -1)
             f.thinkingDots = 1 + Int(time * 2) % 3
         case .laughing:
-            f.eyes = .laugh; f.mouth = .open; f.blush = true
-            f.bodyDrop = Int(time * 7) % 2
+            f.eyes = .laugh; f.mouth = .open
+            f.bodyDrop = Int(time * 5) % 2
         case .annoyed:
             f.eyes = .half; f.mouth = .flat; f.brows = .angry; f.anger = true
         case .celebrating:
-            f.eyes = .happy; f.mouth = .open; f.blush = true; f.arms = .up
-            f.outfit.head = .partyHat
+            f.eyes = .happy; f.mouth = .smirk; f.arms = .point
+            f.outfit.eyes = .shades
         case .working:
             f.mouth = .flat
             gazeOverride = (0, 1)
@@ -549,8 +549,13 @@ public final class Animator {
         case .dizzy:
             f.eyes = .dizzy; f.mouth = .wavy
             f.dizzyPhase = Int(time * 6) % 6
-        case .love:
-            f.eyes = .heart; f.mouth = .cat; f.blush = true
+        case .love: // "stoked"
+            f.eyes = .heart; f.mouth = .smirk
+        case .sleepy:
+            // Nodding off: heavy lids, head dipping now and then.
+            f.eyes = Int(time / 2.4) % 3 == 2 ? .closed : .sleepy
+            f.mouth = .hidden; f.star = .dim
+            if time.truncatingRemainder(dividingBy: 3.2) < 0.9 { f.bodyDrop = 1 }
         }
 
         // 2. Idle breathing (a 1px squash every few seconds).
@@ -646,10 +651,10 @@ public final class Animator {
             if p > 0.1 && p < 0.85 { f.mouth = .yawn; f.eyes = .closed }
             if p > 0.2 && p < 0.7 { f.arms = .up }
         case .dance:
-            f.mirrored = Int(e / 0.4) % 2 == 1
-            f.lift = Int(e / 0.2) % 2
-            f.arms = [.waveA, .up, .waveB, .out][Int(e / 0.2) % 4]
-            f.eyes = .happy; f.mouth = .open; f.blush = true
+            f.mirrored = Int(e / 0.6) % 2 == 1
+            f.bodyDrop = Int(e / 0.3) % 2
+            f.arms = [.down, .waveA, .down, .point][Int(e / 0.3) % 4]
+            f.eyes = .happy; f.mouth = .smirk
         case .spin:
             f.mirrored = Int(e / 0.12) % 2 == 0
             if p > 0.65 { f.eyes = .dizzy; f.dizzyPhase = Int(time * 6) % 6; f.mouth = .wavy }
@@ -676,8 +681,9 @@ public final class Animator {
             f.eyes = .wide; f.mouth = .open
             if let b = bug { gaze = (b.x + 2 < x + 7 ? -1 : 1, 1) }
         case .wave:
-            f.arms = Int(e / 0.25) % 2 == 0 ? .waveA : .waveB
-            f.eyes = .happy; f.mouth = .smile
+            // A lazy two-finger salute.
+            f.arms = e < 0.5 ? .waveB : .waveA
+            f.mouth = .smile
         case .facepalm:
             f.arms = .facepalm; f.eyes = .closed; f.mouth = .frown; f.brows = .worried
         case .faint:
@@ -697,16 +703,33 @@ public final class Animator {
             gaze = (Int(e / 0.18) % 2 == 0 ? -1 : 1, 0)
             f.mouth = .flat; f.brows = .flat
         case .celebrate:
-            f.eyes = .happy; f.mouth = .open; f.blush = true; f.arms = .up
-            f.outfit.head = .partyHat
-            f.lift = Int((abs(sin(p * 2 * .pi)) * 4).rounded())
+            // Shades slide down, a slow nod, then finger guns.
+            f.outfit.eyes = .shades
+            if p < 0.3 {
+                f.eyewearDrop = Int(((0.3 - p) / 0.3 * 4).rounded())
+                f.mouth = .smallSmile
+            } else {
+                f.eyes = .happy; f.mouth = .smirk
+                f.arms = .point
+                if p < 0.45 { f.bodyDrop = 1 }
+            }
         case .twinkle:
             f.star = Int(e / 0.15) % 2 == 0 ? .cross : .plus
         case .levitate:
             f.legs = .dangle; f.arms = .out
-            f.eyes = .happy; f.mouth = .o; f.blush = true
+            f.eyes = .happy; f.mouth = .smirk
             f.star = Int(e / 0.2) % 2 == 0 ? .cross : .plus
             f.shadow = true
+        case .phone:
+            // Scrolling his phone, minding his business. Smirks at a meme.
+            f.arms = .phone
+            gaze = (0, 1)
+            f.mouth = (p > 0.45 && p < 0.65) ? .smirk : .flat
+            if p > 0.45 && p < 0.65 { f.eyes = .happy }
+        case .sideEye:
+            // Judging your code.
+            f.eyes = .side; f.brows = .flat; f.mouth = .flat
+            if p > 0.55 { f.mouth = .smirk }
         }
     }
 }

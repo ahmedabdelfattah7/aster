@@ -5,7 +5,7 @@
 <h1 align="center">Aster</h1>
 
 <p align="center">
-  <b>A tiny pixel creature that lives in your MacBook's Touch Bar.</b><br>
+  <b>A tiny coral creature that lives in your MacBook's Touch Bar.</b><br>
   It watches you code, reacts to your apps, naps when you leave, sweats through your test runs,<br>
   throws confetti when they pass, and reminds you of the things you wrote down.
 </p>
@@ -15,7 +15,7 @@
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
   <img alt="Touch Bar" src="https://img.shields.io/badge/Touch%20Bar-native-D97757">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2ea44f">
-  <img alt="98 tests" src="https://img.shields.io/badge/tests-98%20passing-2ea44f">
+  <img alt="121 tests" src="https://img.shields.io/badge/tests-121%20passing-2ea44f">
   <img alt="Idle CPU" src="https://img.shields.io/badge/idle%20CPU-~0.3%25-blue">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-yellow"></a>
 </p>
@@ -26,10 +26,12 @@
 
 ---
 
-Aster is a coral pixel blob with a starburst tuft, inspired by Claude's visual identity. It's curious,
-playful, a little sarcastic, and occasionally lazy. It lives in the Touch Bar's Control Strip, visible
-over every app, and steps out onto a full-width stage when it has something to say. Macs without a
-Touch Bar get a floating desktop companion instead.
+Aster is a laid-back little dude in a coral hoodie (Claude's colors) with a starburst tuft poking out
+of his hood. He's the coolest guy in the room: confident, witty, a little sarcastic. He puts his
+headphones on when the music starts, minds his own business, and occasionally judges your code. He lives in the
+Touch Bar's Control Strip, visible over every app, and steps out onto a full-width stage when he has
+something to say. Macs without a
+Touch Bar get Aster standing on top of the Dock instead, and on a Touch Bar Mac you can choose the Touch Bar, the Dock, or both.
 
 > [!NOTE]
 > A fan project, not affiliated with or endorsed by Anthropic.
@@ -37,11 +39,12 @@ Touch Bar get a floating desktop companion instead.
 ## Table of contents
 
 - [Highlights](#highlights)
-- [Quick start](#quick-start)
+- [Install](#install)
 - [Meet Aster](#meet-aster)
 - [Using Aster](#using-aster)
 - [Your notes file](#your-notes-file)
 - [Alerts & phrases](#alerts--phrases)
+- [Free AI with Groq (optional)](#free-ai-with-groq-optional)
 - [Screen awareness & privacy](#screen-awareness--privacy)
 - [Configuration](#configuration)
 - [Shell hook & URL scheme](#shell-hook--url-scheme)
@@ -56,8 +59,9 @@ Touch Bar get a floating desktop companion instead.
 |  |  |
 |---|---|
 | 🎛 **Real Touch Bar app** | Lives in the Control Strip over every app, and pops out a full-width stage. Detects the hardware via IOKit and never fakes a Touch Bar with a window. |
-| 🐣 **Feels alive** | 16 faces, 7 accessories, 19 moves. It blinks, breathes, looks around, chases bugs, plays peekaboo, sneezes and talks in its sleep. |
-| 👀 **Watches you work, privately** | Reacts to Xcode, Android Studio, VS Code, Terminal and Zoom using only the frontmost app's bundle ID. Opening **Claude** or **Antigravity** gets a special hello, and it grooves along when **Spotify** or **Apple Music** plays. No screenshots, no network. |
+| 😎 **A chill coding buddy** | 17 faces, 7 accessories, 21 moves. He smirks when you ship, drops his shades and fires finger guns when tests pass, facepalms at bugs, gets sleepy after long sessions, checks his phone when bored, and side-eyes your code. |
+| 👀 **Watches you work, privately** | Reacts to Xcode, Android Studio, VS Code, Terminal and Zoom using only the frontmost app's bundle ID. Opening **Claude** or **Antigravity** gets a special hello, and it grooves along when **Spotify** or **Apple Music** plays. No screenshots. |
+| ✨ **Free AI (Groq)** | Add a key from Groq's free plan and Aster writes fresh, situation-aware lines in natural Egyptian Arabic (or English), plus a new batch of ticker phrases every day. Off without a key; offline it falls back to the built-in lines. [Set it up in 2 minutes](#free-ai-with-groq-optional). |
 | ⏱ **Looks after you** | Break reminders after 1, 2 and 3 hours of real coding time. Naps when you step away and stretches when you're back. |
 | 📝 **Your notes, your voice** | A plain Markdown file of reminders, jokes and quotes, with `@every 30m` and `@at 9:45` schedules. Check off a `[ ]` task and Aster celebrates. Edits reload instantly. |
 | ⏰ **Alerts you can trust** | Timed alerts from a JSON file, such as medicine, daily goals or water. Each one shows a colored banner with a **Done** button on the Touch Bar and sends a macOS notification with sound. It re-appears every 15 min until done, up to 4 times. Encouraging phrases rotate in between. |
@@ -65,70 +69,105 @@ Touch Bar get a floating desktop companion instead.
 | 🤫 **Never annoying** | Quiet hours, Do Not Disturb, meeting mode, an hourly speech budget, per-reaction cooldowns, and no pop-ups while you're typing. |
 | 🪶 **Featherweight** | Native Swift with zero dependencies. ~0.3% CPU at rest, ~14 MB memory, a 2 MB app. |
 
-## Quick start
+## Install
 
 > [!IMPORTANT]
-> Requires **macOS 14 or later** and Swift 6 (Xcode or the Command Line Tools). No Touch Bar? It still works, as a floating desktop companion.
+> Requires **macOS 14 or later**. No Touch Bar? It still works: Aster stands on top of your Dock.
+
+**1. Get Apple's build tools** (once). If you have Xcode, skip this. Otherwise install the free
+Command Line Tools:
+
+```bash
+xcode-select --install
+```
+
+Check that Swift 6 or later is there:
+
+```bash
+swift --version
+```
+
+**2. Download Aster:**
 
 ```bash
 git clone https://github.com/ahmedabdelfattah7/aster.git
 ```
 
+**3. Build, install and launch it:**
+
 ```bash
 cd aster && ./scripts/build-app.sh --install --run
 ```
 
-That compiles a release build, assembles and signs `Aster.app`, copies it to `~/Applications`, and
-launches it. Look for Aster on the right side of your Touch Bar and for the little coral face in the
-menu bar. There's no Dock icon.
+That compiles a release build, assembles and signs `Aster.app`, moves it to `~/Applications`, and
+launches it. The first build takes a minute or two.
+
+**4. Say hi.** When macOS asks whether Aster may send notifications, choose **Allow**: alerts use
+them. Look for Aster on the right side of your Touch Bar (or standing on your Dock) and for the
+little coral face in the menu bar. There's no Dock icon. Everything else lives in that menu bar
+icon: Settings, notes, alerts, and **Quit Aster**.
+
+**5. Start automatically** (optional): menu bar icon → **Open at Login**, or run
+`open -g "aster://login?enable=1"`. Aster then starts every time you log in, including after a
+restart. It's a standard macOS login item, listed under System Settings → General → Login Items,
+and it survives rebuilds with `--install`.
+
+**6. Turn on the free AI** (optional): see [Free AI with Groq](#free-ai-with-groq-optional).
+
+**Update to the latest version:**
+
+```bash
+cd aster && git pull && ./scripts/build-app.sh --install --run
+```
+
+Your notes, alerts, settings and Groq key are kept.
 
 | Script flag | What it does |
 |---|---|
 | *(none)* | build `build/Aster.app` only |
-| `--install` | also copy it to `~/Applications` |
+| `--install` | also move it to `~/Applications` (one copy, no duplicates) |
 | `--run` | also launch it |
 
-**Start automatically:** menu bar icon → **Open at Login**, or run
-`open -g "aster://login?enable=1"`. Aster then starts every time you log in, including after a
-restart. It's a standard macOS login item, listed under System Settings → General → Login Items,
-and it survives rebuilds with `--install`. Install to `~/Applications` first, because the login item
-remembers where the app was when you turned it on.
-**Quit:** menu bar icon → *Quit Aster*.
+**Uninstall:** turn off **Open at Login**, quit Aster, then delete `~/Applications/Aster.app` and
+`~/Library/Application Support/Aster/`. To remove the Groq key too:
+
+```bash
+security delete-generic-password -s dev.aster.companion.groq
+```
 
 > [!TIP]
-> The app is signed ad-hoc, so macOS forgets granted permissions after each rebuild. Sign with your
-> own certificate to keep them:
+> The app is signed ad-hoc, so macOS forgets granted permissions after each rebuild, and may ask
+> again whether Aster can read its Keychain item (choose *Always Allow*). Sign with your own
+> certificate to avoid that:
 > `ASTER_SIGN_IDENTITY="Apple Development: You (TEAMID)" ./scripts/build-app.sh --install`
 
 ## Meet Aster
 
-<p align="center"><img src="docs/gallery.png" alt="All 16 faces, outfits and moves" width="100%"></p>
+<p align="center"><img src="docs/gallery.png" alt="All 17 faces, outfits and moves" width="100%"></p>
 
-**Faces:** 🙂 Neutral · 😊 Happy · 😴 Sleeping · 😕 Confused · 😮 Surprised · 🤔 Thinking · 😂 Laughing ·
-😤 Annoyed · 🥳 Celebrating · 💻 Working · 😑 Bored · 😬 Nervous · 😐 Serious · 😞 Disappointed · 😵 Dizzy · 😍 Love
+**Faces:** 🙂 Neutral · 😊 Happy (a smirk) · 😴 Sleeping · 😕 Confused · 😮 Surprised · 🤔 Thinking ·
+😂 Laughing · 😤 Annoyed · 🥳 Celebrating (shades + finger guns) · 💻 Working · 😑 Bored · 😬 Nervous ·
+😐 Serious · 😞 Disappointed · 😵 Dizzy · 🤩 Stoked · 😪 Sleepy
 
-**Outfits:** reading glasses (editors), sunglasses (sometimes in Terminal), headphones (music and
-meetings), party hat (celebrations), nightcap (quiet hours), coffee (mornings, Android Studio), and a
-tiny laptop (coding).
+**The look:** Claude's coral from head to toe, like the first version: a soft coral hood and face, dark
+relaxed half-lidded eyes that catch the light, a peach starburst, drawstrings, joggers and cream sneakers.
+He's drawn from smooth shapes at full resolution, so the details stay sharp on the Touch Bar, on the
+Dock and in the menu bar. No blush, no big cute eyes: he's cool, not cuddly.
 
-**Moves:** look around, hop, wander, stretch, yawn, dance, spin, sneeze, peekaboo, chase a bug, wave,
-facepalm, faint, shiver, nod, shake head, celebrate, twinkle, levitate. Plus a head-bobbing groove while
-music plays.
+**Outfits:** headphones (when music plays or in meetings), reading glasses
+(editors), sunglasses (wins, and sometimes Terminal), a backwards cap, his hood pulled down over his
+eyes (quiet hours), an energy can (mornings, Android Studio), and a tiny laptop (coding).
+
+**Moves:** look around, hop, wander, stretch, yawn, a chill two-step, spin, sneeze, peekaboo, chase a
+bug, a lazy salute, facepalm, faint, shiver, nod, shake head, celebrate (shades drop + finger guns),
+twinkle, levitate, **check phone**, **side-eye**. Plus a head-bobbing groove while music plays.
 
 <details>
 <summary><b>Screenshots from a real Touch Bar</b></summary>
 
-Living in the Control Strip:
+Talking on the stage (with his Xcode glasses), and napping in the Control Strip:
 
-![Control Strip](docs/touchbar-control-strip.png)
-
-Talking on the stage:
-
-![Stage](docs/touchbar-stage-talking.png)
-
-Celebrating, with the stage buttons:
-
-![Celebrating](docs/touchbar-stage-celebrate.png)
+![Stage](docs/touchbar-offscreen-render.png)
 
 Picking a face, a trick, or a reminder:
 
@@ -136,7 +175,7 @@ Picking a face, a trick, or a reminder:
 ![Tricks](docs/touchbar-tricks.png)
 ![Reminders](docs/touchbar-remind.png)
 
-The floating companion in light mode:
+The desktop Aster in light mode:
 
 ![Floating](docs/gallery-light.png)
 
@@ -156,7 +195,7 @@ afterwards so your Esc key and app controls return.
 
 ### Everywhere
 
-| Action | Touch Bar | Floating | Shortcut |
+| Action | Touch Bar | Dock / desktop | Shortcut |
 |---|---|---|---|
 | Random sentence | tap Aster / 💬 | click Aster | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd> |
 | Next reminder from your notes | ⏰ → Next reminder | right-click → Remind Me | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>R</kbd> |
@@ -167,18 +206,36 @@ afterwards so your Esc key and app controls return.
 | Autonomous mode on/off | 🚶 | menu | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>A</kbd> |
 | Do Not Disturb (1 hour) | — | menu | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>D</kbd> |
 | Open the notes file | 📝 | menu | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>N</kbd> |
-| Show/hide the floating companion | — | menu | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>F</kbd> |
+| Show/hide Aster on the Dock | — | menu → Show on Desktop | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>F</kbd> |
+| Choose Touch Bar, Dock or both | — | menu → Lives In | — |
 | Open/fold the stage | tap the tray Aster / `»` | — | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd> |
 
 Global shortcuts use Carbon hot keys, so they **don't** need Accessibility permission. You can turn
 them off in Settings.
 
-### The floating companion
+### On the Dock
 
-On Macs without a Touch Bar, or whenever you press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>F</kbd>, Aster
-lives in a small transparent window:
+<p align="center"><img src="docs/dock-window.png" alt="Aster standing on top of the Dock" width="440"></p>
 
-- **Click** to poke it, **drag** to pick it up, **right-click** for the full menu.
+Choose where Aster lives in **menu → Lives In**, or **Settings → General → Where Aster lives**:
+
+| Home | What you get |
+|---|---|
+| **Automatic** (default) | the Touch Bar if this Mac has one, otherwise the Dock |
+| **Touch Bar** | only the Touch Bar |
+| **On the Dock** | only the Dock, even on a Touch Bar Mac |
+| **Touch Bar + Dock** | both at once, so alerts show up in both places |
+
+On the Dock, Aster **stands on the Dock's top edge** and walks along it:
+
+- **Drag** it sideways to pick its spot. It stays on the Dock line, and the spot is remembered.
+- **Click** to poke it, and **right-click** for the full menu.
+- Alerts appear as a bubble. **Click the bubble** to mark the alert Done.
+- If the Dock is resized, moved to the side or set to hide, Aster follows: it moves to the bottom
+  edge of the screen when there's no Dock along the bottom.
+- Prefer it anywhere? Set **Aster stands → Anywhere (drag to move)**.
+
+In both placements:
 - Clicks on empty space pass through to the apps underneath.
 - Its eyes follow your cursor.
 - It follows light and dark mode.
@@ -258,7 +315,7 @@ Choose Another File…**.
 ## Alerts & phrases
 
 Your own timed alerts, from a JSON file you can edit without touching code. Everything runs on your
-Mac with timers. There are no network calls and no AI calls.
+Mac with timers. Alerts never make network calls or AI calls, even when the optional AI is on.
 
 <p align="center"><img src="docs/touchbar-alert.png" alt="An alert on the Touch Bar with a Done button" width="100%"></p>
 
@@ -354,10 +411,90 @@ any repeats.
 > Aster can only alert you while your Mac is awake and Aster is running. For medication, keep a
 > phone alarm as your primary reminder and treat Aster as a helpful extra.
 
+## Free AI with Groq (optional)
+
+Aster works fine on its built-in lines. With AI on, he puts what's happening into **fresh words**
+instead. He uses [Groq](https://groq.com), which runs open models very fast and has a **free plan**:
+a free account is all Aster needs.
+
+- **Reactions:** when you open Antigravity, pass your tests, start a song, or code for two hours,
+  Aster's body reacts instantly and a new line written for that exact moment follows a fraction of a
+  second later. Your pokes and your own small-talk sentences get fresh wording too.
+- **Fresh phrases:** once a day he asks for ~30 new ticker phrases in the style of your
+  `phrases.json`. They're cached in `ai-phrases.json` and rotate alongside yours. You can also use
+  **menu → Refresh Phrases with AI**.
+- **Real Egyptian Arabic:** Egyptian Arabic with English tech words is the default (English and
+  formal Arabic are options). The prompt itself is written in Egyptian Arabic with real example
+  replies; any line that comes back in فصحى or another dialect (سوف، هذا، لماذا، شو، ليش…) is asked
+  again once, then replaced by the built-in line. Phrase batches get a second "Cairo editor" pass
+  that fixes or drops anything that doesn't sound natural.
+
+### 1. Get a free Groq API key
+
+1. Open [console.groq.com](https://console.groq.com) and sign up, or log in.
+2. Open **API Keys** ([console.groq.com/keys](https://console.groq.com/keys)) and click
+   **Create API Key**. Name it something like `Aster`.
+3. Copy the key right away (it usually starts with `gsk_`). Treat it like a password: anyone who has
+   it can use your Groq account. Don't paste it into a file in this repo.
+
+### 2. Add it to Aster
+
+1. Menu bar icon → **Settings…** → **AI** tab.
+2. Paste the key into the field and click **Save to Keychain**. If macOS asks whether Aster may use
+   its Keychain item, choose **Always Allow**.
+3. Click **Test**. You should see *✓ Works! Aster says: …* and Aster says the line out loud on screen.
+4. Check the settings: **Use AI for fresher lines** on, **Language** *Egyptian Arabic*, **Model**
+   *GPT-OSS 120B* (recommended). They're the defaults.
+5. Optional: menu → **Refresh Phrases with AI** for a new batch of ticker phrases right now.
+
+That's it. To turn AI off, use menu → **AI Lines (Groq)** or the toggle in Settings; **Remove Key**
+deletes the key from the Keychain.
+
+### 3. Staying on the free plan
+
+Groq's free plan limits how many requests and tokens each model can take per minute and per day
+(see Groq's [rate limits](https://console.groq.com/docs/rate-limits) for the current numbers).
+Aster is built to stay well inside them:
+
+- at most **20 AI lines per hour** by default, at least 20 seconds apart. Lower it under
+  Settings → AI → *At most … AI lines per hour* if you ever hit the daily limit;
+- **2 requests a day** for the phrase batch (write + edit);
+- when Groq answers *429 Too Many Requests*, Aster pauses AI for as long as Groq asks (2 minutes if
+  it doesn't say) and uses the built-in lines meanwhile. A rejected key pauses it for 10 minutes.
+  Nothing breaks and nothing pops up.
+
+| | |
+|---|---|
+| Model | `openai/gpt-oss-120b` by default (best Egyptian Arabic, under a second per line); `openai/gpt-oss-20b` (fastest, rougher Arabic) or `qwen/qwen3.8-27b` (a Groq preview model) in Settings. The daily phrase batch always uses 120B. |
+| Fallbacks | no key, offline, slow (> 4 s) or any error → the built-in line, said right away |
+| Not AI'd | your reminders, alerts, to-do items and custom notes sections are always said as written. Your funny and motivational sentences and `# React:` lines can get fresh AI wording, but only the situation is sent, never your words. The greeting at launch is always built-in. |
+| Where's the key? | in the **macOS Keychain** (service `dev.aster.companion.groq`), never in `settings.json` or the repo |
+
+**If the AI doesn't seem to work:**
+
+| What you see | Fix |
+|---|---|
+| *Groq rejected the API key (401)* | The key was mistyped or revoked. Create a new one and paste it again. |
+| *Groq rate limit reached* | You hit a free-plan limit. Wait, or lower the AI lines per hour. |
+| No AI lines at all | Settings → AI: is there a key, and is **Use AI for fresher lines** on? Click **Test**. AI lines come at most every 20 s, so quick pokes in a row get built-in replies. |
+| Lines in formal Arabic or English | Settings → AI → **Language** → *Egyptian Arabic*. |
+
+**What is sent to Groq**, and only while AI is on:
+
+- a one-sentence description of what just happened (*"the user's tests passed"*)
+- the time, the name of the app in front, how long you've been coding, and the song title if music
+  is playing
+- one of Aster's own built-in lines as an example of his voice, and for the phrase batch, a few
+  lines from your `phrases.json`
+
+Aster **never** sends screenshots, window titles, your notes, alerts, task text or files. See Groq's
+own privacy policy for how they handle requests.
+
 ## Screen awareness & privacy
 
-Aster asks *which app is in front*. It never looks at your screen. **There are no screenshots and no
-network code**, and by default **no permissions** at all.
+Aster asks *which app is in front*. It never looks at your screen. **There are no screenshots**, by
+default **no permissions**, and **no network calls** unless you turn on the
+[optional AI](#free-ai-with-groq-optional).
 
 | Signal | How | Permission |
 |---|---|---|
@@ -416,7 +553,8 @@ before editing the file by hand.
 | `touchBarAutoCollapse` | `45` | seconds before a stage you opened folds back |
 | `touchBarEscButton` | `false` | Esc key on the stage (needs Accessibility) |
 | `touchBarPinned` | `false` | keep the stage open so the alert or phrase is always visible |
-| `floatingMode` | `auto` | `auto` (only without a Touch Bar) · `always` · `never` |
+| `home` | `auto` | `auto` · `touchBar` · `dock` · `both` (where Aster lives) |
+| `floatingPlacement` · `dockPosition` | `dock` · `0.62` | on top of the Dock or `free` (anywhere); where along the Dock (0–1) |
 | `floatingAlwaysOnTop` · `floatingScale` | `true` · `4` | |
 | `awarenessEnabled` · `reactToApps` · `reactToMusic` · `trackCodingSessions` · `detectTests` · `watchCursor` | `true` | |
 | `browserAwareness` | `false` | opt-in |
@@ -463,6 +601,8 @@ aster done "Fix the login bug"
 | `aster://face/love` · `aster://do/dance` · `aster://celebrate` | faces and tricks |
 | `aster://stage` | toggle the Touch Bar stage |
 | `aster://login?enable=1` · `aster://login?enable=0` | start at login: on · off |
+| `aster://home/auto` · `/touchbar` · `/dock` · `/both` | where Aster lives |
+| `aster://ai/phrases` | ask the AI for fresh ticker phrases now |
 | `aster://alerts/done` · `aster://alerts/phrase` | Done for the current alert · next phrase |
 | `aster://event/tests?status=start\|pass\|fail&tool=flutter` | test runs |
 | `aster://event/build?status=pass\|fail` · `aster://event/commit` · `aster://event/task?name=…` | dev events |
@@ -494,15 +634,19 @@ Use `open -g "aster://…"` so focus stays where it is.
 | `AsterAwareness` | what it **notices** | `ActivityMonitor`, idle/session/switch/moment trackers, `TestRunDetector`, `BrowserPeek` |
 | `AsterBehavior` | what it **decides** | `BehaviorEngine`: events + interactions + clock → directives |
 | `AsterAlerts` | your **alerts** | `AlertsConfig`, `AlertSchedule` (pure rules), `AlertTracker`, `PhraseDeck` |
+| `AsterAI` | optional **AI** | `GroqClient`, `Prompts`, `LineCleaner`, `AIRateLimiter` |
 | `Aster` | the **macOS app** | `Companion`, `TouchBarSurface`, `FloatingSurface`, menu, SwiftUI settings, hot keys |
 
 - **The brain is pure.** `BehaviorEngine` has no timers and no AppKit: give it a clock, events and a
   seeded RNG, get directives back. Every behavior is unit-tested.
-- **The renderer is pure.** One `SpriteRenderer` draws the Touch Bar, the floating window, the menu
+- **The renderer is pure.** One `SpriteRenderer` draws the Touch Bar, the Dock window, the menu
   bar icon, the app icon, and every image in this README.
 - **It's cheap to run.** Views redraw only when the frame changes. Animation runs at 12 fps while
   moving, 6 for particles and 4 at rest, and stops while the screen sleeps.
-- **It stays crisp.** One art pixel is 1.5 pt, exactly 3 device pixels on the Touch Bar.
+- **It stays sharp.** Aster is drawn from smooth shapes and filled in at one dot per device pixel:
+  each 1.5 pt art unit on the Touch Bar becomes 3×3 device pixels of detail, the Dock window gets
+  as many as its size needs, and icons are drawn larger and scaled down smoothly. Recent poses are
+  cached, so walking and breathing cost almost nothing.
 
 ### About the Touch Bar APIs
 
@@ -515,7 +659,7 @@ stay in the Control Strip:
 
 Everything else is public API: `NSTouchBar`, `NSCustomTouchBarItem`, and real `NSView`s with direct
 touch handling. The private calls are looked up at runtime. If a future macOS removes them, Aster
-falls back to the floating companion and says so in Settings, rather than crashing.
+falls back to the Dock and says so in Settings, rather than crashing.
 
 ## Development
 
@@ -523,16 +667,18 @@ falls back to the floating companion and says so in Settings, rather than crashi
 swift test
 ```
 
-The 98 tests cover:
+The 121 tests cover:
 
 - **notes:** parsing, schedules, checkboxes, comments, live reload with atomic saves
 - **picker:** no-repeat guarantees
 - **settings:** lenient JSON
 - **awareness:** app and site catalogs, test-process detection, idle/session/switch/moment trackers, scan speed
 - **brain:** quiet hours, DND, speech budget and spacing, cooldowns, sleep and wake, long sessions, test reactions, reminders, timers, poke escalation
+- **AI:** the Groq request format, bad key, rate limit, server errors, reply cleanup, phrase parsing, and that notes and task text never reach the AI
 - **reactions:** Claude and Antigravity launches (one hello, not two), music start, track changes and pause, radio without track names
 - **alerts:** the default files, Cairo time, repeats, never carrying into the next dose, water not stacking, Sunday–Thursday, done-for-today, catch-up after sleep, restarts, the phrase deck
-- **animation:** all 16 faces are distinct, the sprite stays in bounds, every action finishes, drag and drop, determinism
+- **the look:** the first version's coral colors, art that scales cleanly to any detail and mirrors exactly, no blush, shades and finger guns instead of party hats and jumping, annoyed at bugs, a smirk on wins, sleepy after two hours of coding
+- **animation:** all 17 faces are distinct, the sprite stays in bounds, every action finishes, drag and drop, determinism
 
 The app binary can also render images offscreen:
 
@@ -567,7 +713,7 @@ log stream --predicate 'subsystem == "dev.aster.companion"' --level debug
 ## Limitations
 
 - **Private Touch Bar APIs.** That means no Mac App Store, and a future macOS could break the Touch
-  Bar part. The floating companion still works.
+  Bar part. Aster on the Dock still works.
 - **One Control Strip slot.** If another app takes it (a dictation meter, MTMR…), Aster takes it back
   on your next app switch, at most every 30 s.
 - **Touch Bar modes.** "F-keys only" and "App Controls only" hide the Control Strip. Settings detects
@@ -594,7 +740,7 @@ log stream --predicate 'subsystem == "dev.aster.companion"' --level debug
 |---|---|
 | Aster isn't in the Touch Bar | System Settings → Keyboard → Touch Bar Settings → *App Controls* with **Show Control Strip** on. Then switch apps once, or press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd>. |
 | `screencapture -b` gives a black image | The Touch Bar turns off after a minute without input. Touch the keyboard. |
-| Permissions keep resetting | Ad-hoc signing changes on every build. See the tip in [Quick start](#quick-start). |
+| Permissions keep resetting | Ad-hoc signing changes on every build. See the tip in [Install](#install). |
 | Aster doesn't start after a restart | Menu → **Open at Login** should be checked. If macOS says it's *waiting for approval*, switch Aster on in System Settings → General → Login Items. |
 | Start fresh | Quit Aster and delete `~/Library/Application Support/Aster/`. |
 

@@ -1,9 +1,9 @@
 import AsterCharacter
 
-public enum EyeStyle: Equatable, Sendable { case open, closed, happy, laugh, wide, half, dizzy, heart }
+public enum EyeStyle: Equatable, Sendable { case open, closed, happy, laugh, wide, half, dizzy, heart, sleepy, side }
 public enum MouthStyle: Equatable, Sendable { case smallSmile, smile, open, o, flat, frown, wavy, smirk, yawn, cat, hidden }
 public enum BrowStyle: Equatable, Sendable { case none, angry, worried, flat, raised, quizzical }
-public enum ArmPose: Equatable, Sendable { case down, up, out, waveA, waveB, facepalm, typeA, typeB }
+public enum ArmPose: Equatable, Sendable { case down, up, out, waveA, waveB, facepalm, typeA, typeB, point, phone }
 public enum LegPose: Equatable, Sendable { case stand, walkA, walkB, tucked, dangle, hidden }
 public enum StarStyle: Equatable, Sendable { case plus, cross, dim }
 
@@ -51,6 +51,8 @@ public struct CharacterFrame: Equatable, Sendable {
     public var legs: LegPose = .stand
     public var star: StarStyle = .plus
     public var outfit: Outfit = Outfit()
+    /// Shades sliding down onto the face (rows above their final spot).
+    public var eyewearDrop: Int = 0
 
     public var sweat: Bool = false
     public var anger: Bool = false

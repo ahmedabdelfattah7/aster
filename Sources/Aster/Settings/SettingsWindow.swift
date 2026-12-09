@@ -1,4 +1,5 @@
 import AppKit
+import AsterAI
 import AsterAwareness
 import AsterBehavior
 import AsterStorage
@@ -44,6 +45,11 @@ final class SettingsModel: ObservableObject {
     @Published var browserPermissions: [(String, String)] = []
     @Published var accessibility = false
     @Published var status = ""
+    @Published var aiHasKey = false
+    @Published var aiKeyInput = ""
+    @Published var aiResult: String?
+    @Published var aiTesting = false
+    @Published var aiFreshCount = 0
     private var timer: Timer?
 
     init(companion: Companion) {
@@ -61,6 +67,7 @@ final class SettingsModel: ObservableObject {
         launchAtLogin = LaunchAtLogin.isEnabled
         accessibility = Permissions.accessibilityTrusted(prompt: false)
         status = c.statusText
+        refreshAI()
         refreshBrowserPermissions()
         if timer == nil {
             timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -99,6 +106,37 @@ final class SettingsModel: ObservableObject {
         }
     }
 
+    func refreshAI() {
+        aiHasKey = companion?.ai?.hasKey ?? false
+        aiFreshCount = companion?.ai?.freshPhrases.count ?? 0
+        if aiResult == nil, let error = companion?.ai?.lastError { aiResult = "Last error: \(error)" }
+    }
+
+    func saveKey() {
+        guard let ai = companion?.ai else { return }
+        aiResult = "Saving…"
+        ai.saveKey(aiKeyInput) { [weak self] saved in
+            self?.aiResult = saved ? "Saved to your Keychain." : "Couldn't save the key."
+            self?.refreshAI()
+        }
+        aiKeyInput = ""
+    }
+
+    func removeKey() {
+        companion?.ai?.removeKey()
+        aiResult = "Key removed."
+        refreshAI()
+    }
+
+    func testAI() {
+        aiTesting = true
+        aiResult = nil
+        companion?.ai?.test { [weak self] message in
+            self?.aiTesting = false
+            self?.aiResult = message
+        }
+    }
+
     func setLaunchAtLogin(_ on: Bool) {
         launchAtLoginError = LaunchAtLogin.set(on)
         launchAtLogin = LaunchAtLogin.isEnabled
@@ -115,6 +153,7 @@ struct SettingsView: View {
             behavior.tabItem { Label("Behavior", systemImage: "figure.walk") }
             awareness.tabItem { Label("Awareness", systemImage: "eye") }
             notes.tabItem { Label("Notes", systemImage: "note.text") }
+            aiTab.tabItem { Label("AI", systemImage: "sparkles") }
             diagnostics.tabItem { Label("Diary", systemImage: "book") }
         }
         .padding(16)
@@ -125,6 +164,19 @@ struct SettingsView: View {
 
     private var general: some View {
         Form {
+            Section("Where Aster lives") {
+                if model.touchBar?.usable ?? false {
+                    Picker("Home", selection: $store.settings.home) {
+                        ForEach(Home.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                    }
+                    Text("Automatic = the Touch Bar on this Mac. Choose “On the Dock” to have Aster stand on top of your Dock instead, or both.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    LabeledContent("Home", value: "On the Dock")
+                    Text("This Mac has no Touch Bar, so Aster lives on top of your Dock.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             Section("Touch Bar") {
                 if let tb = model.touchBar {
                     LabeledContent("Hardware", value: tb.hardware ? "Touch Bar detected ✓" : "No Touch Bar")
@@ -133,8 +185,7 @@ struct SettingsView: View {
                         Text("Your Touch Bar is set to hide the Control Strip (\(tb.presentationMode)). Aster lives there — switch it in System Settings → Keyboard → Touch Bar Settings.")
                             .font(.caption).foregroundStyle(.orange)
                     }
-                    if tb.usable {
-                        Toggle("Live in the Touch Bar", isOn: $store.settings.touchBarEnabled)
+                    if tb.usable && store.settings.home != .dock {
                         Toggle("Pop out the stage when Aster talks", isOn: $store.settings.touchBarPopOut)
                         Stepper("Fold the stage after \(Int(store.settings.touchBarAutoCollapse)) s idle",
                                 value: $store.settings.touchBarAutoCollapse, in: 10...300, step: 5)
@@ -146,12 +197,13 @@ struct SettingsView: View {
                     }
                 }
             }
-            Section("Floating companion") {
-                Picker("Show", selection: $store.settings.floatingMode) {
-                    Text("Only without a Touch Bar").tag(FloatingMode.auto)
-                    Text("Always").tag(FloatingMode.always)
-                    Text("Never").tag(FloatingMode.never)
+            Section("On the desktop") {
+                Picker("Aster stands", selection: $store.settings.floatingPlacement) {
+                    Text("On top of the Dock").tag(FloatingPlacement.dock)
+                    Text("Anywhere (drag to move)").tag(FloatingPlacement.free)
                 }
+                Text("On the Dock, Aster walks along its top edge. Drag it sideways to choose its spot; click an alert bubble to mark it Done.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Toggle("Keep on top of other windows", isOn: $store.settings.floatingAlwaysOnTop)
                 Stepper("Size: \(store.settings.floatingScale)×", value: $store.settings.floatingScale, in: 3...7)
             }
@@ -243,6 +295,48 @@ struct SettingsView: View {
                 }
             }
             .disabled(!store.settings.awarenessEnabled)
+        }
+        .formStyle(.grouped)
+    }
+
+    // MARK: AI
+
+    private var aiTab: some View {
+        Form {
+            Section {
+                Toggle("Use AI for fresher lines (Groq)", isOn: $store.settings.aiEnabled)
+                Text("When on, Aster asks Groq to put what just happened in fresh words, and writes a new batch of ticker phrases once a day. Without a key, or offline, Aster uses its built-in lines. Alerts never use AI.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("API key") {
+                LabeledContent("Status", value: model.aiHasKey ? "Key saved in Keychain ✓" : "No key yet")
+                SecureField("Paste your Groq API key (gsk_…)", text: $model.aiKeyInput)
+                HStack {
+                    Button("Save to Keychain") { model.saveKey() }.disabled(model.aiKeyInput.isEmpty)
+                    Button("Test") { model.testAI() }.disabled(!model.aiHasKey || model.aiTesting)
+                    if model.aiHasKey { Button("Remove Key", role: .destructive) { model.removeKey() } }
+                    Spacer()
+                    Link("Get a key", destination: URL(string: "https://console.groq.com/keys")!)
+                }
+                if model.aiTesting { ProgressView().controlSize(.small) }
+                if let result = model.aiResult { Text(result).font(.caption).textSelection(.enabled) }
+            }
+            Section("Voice") {
+                Picker("Language", selection: $store.settings.aiLanguage) {
+                    ForEach(AILanguage.allCases, id: \.rawValue) { Text($0.displayName).tag($0.rawValue) }
+                }
+                Picker("Model", selection: $store.settings.aiModel) {
+                    Text("GPT-OSS 120B — best Egyptian Arabic (recommended)").tag("openai/gpt-oss-120b")
+                    Text("GPT-OSS 20B — fastest, rougher Arabic").tag("openai/gpt-oss-20b")
+                    Text("Qwen 3.8 27B — preview").tag("qwen/qwen3.8-27b")
+                }
+                Stepper("At most \(store.settings.aiMaxPerHour) AI lines per hour", value: $store.settings.aiMaxPerHour, in: 1...120)
+                Toggle("Fresh ticker phrases every day (\(model.aiFreshCount) now)", isOn: $store.settings.aiFreshPhrases)
+            }
+            Section("What is sent to Groq") {
+                Text("• A short description of what just happened (\"the user's tests passed\", \"the user opened Antigravity\")\n• The time, the name of the app in front, how long you've been coding, the song title if music plays\n• Never screenshots, window titles, notes, alerts, task text or files")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }

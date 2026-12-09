@@ -1,29 +1,40 @@
 import AppKit
 import AsterAnimation
 import AsterCharacter
+import AsterStorage
 
-/// The desktop companion: a small transparent, non-activating panel. Used as
-/// the fallback on Macs without a Touch Bar (or when you want both).
+/// The desktop companion: a small transparent, non-activating panel. It
+/// either stands on top of the Dock (walking along it) or floats wherever you
+/// drag it. Used on Macs without a Touch Bar, or alongside it.
 ///
 /// Clicks on empty space fall through to whatever is underneath — only Aster
 /// itself and its speech bubble are clickable.
 final class FloatingSurface {
     let animator: Animator
     weak var companion: Companion?
+    let placement: FloatingPlacement
+    var dockPosition: Double = 0.62
     private let panel: FloatingPanel
     private let view: FloatingView
     private(set) var scale: CGFloat
+    private var lastAnchorCheck = Date.distantPast
 
-    static let artWidth = 64
     static let artHeight = 20
     static let bubbleArea: CGFloat = 72
 
-    init(companion: Companion, scale: Int) {
+    /// On the Dock, Aster gets a wider stretch to walk along.
+    static func artWidth(for placement: FloatingPlacement) -> Int {
+        placement == .dock ? 110 : 64
+    }
+
+    init(companion: Companion, scale: Int, placement: FloatingPlacement) {
         self.companion = companion
         self.scale = CGFloat(scale)
-        animator = Animator(stage: Stage(width: Self.artWidth, height: Self.artHeight),
+        self.placement = placement
+        let width = Self.artWidth(for: placement)
+        animator = Animator(stage: Stage(width: width, height: Self.artHeight),
                             seed: UInt64(Date().timeIntervalSince1970) ^ 0xF10A7)
-        view = FloatingView(animator: animator, scale: CGFloat(scale))
+        view = FloatingView(animator: animator, scale: CGFloat(scale), artWidth: width)
         panel = FloatingPanel(contentRect: NSRect(origin: .zero, size: view.frame.size))
         panel.contentView = view
         view.surface = self
@@ -32,7 +43,9 @@ final class FloatingSurface {
     var isVisible: Bool { panel.isVisible }
 
     func show(at origin: CGPoint?) {
-        if let origin, NSScreen.screens.contains(where: { $0.visibleFrame.insetBy(dx: -40, dy: -40).contains(origin) }) {
+        if placement == .dock {
+            anchorToDock()
+        } else if let origin, NSScreen.screens.contains(where: { $0.visibleFrame.insetBy(dx: -40, dy: -40).contains(origin) }) {
             panel.setFrameOrigin(origin)
         } else if let screen = NSScreen.main {
             let vf = screen.visibleFrame
@@ -45,6 +58,23 @@ final class FloatingSurface {
 
     var origin: CGPoint { panel.frame.origin }
 
+    /// Where along the Dock Aster is standing (0…1).
+    var dockFraction: Double {
+        let line = DockLine.current()
+        return Double((panel.frame.midX - line.minX) / max(1, line.maxX - line.minX))
+    }
+
+    /// Stand on the Dock's top edge. Re-run when the Dock or screens change.
+    func anchorToDock() {
+        let line = DockLine.current()
+        let width = panel.frame.width
+        let center = line.minX + CGFloat(dockPosition) * (line.maxX - line.minX)
+        let x = min(max(line.minX, center - width / 2), line.maxX - width)
+        // The bottom art row is the shadow: let it rest on the Dock's edge.
+        let origin = CGPoint(x: x.rounded(), y: (line.y - scale).rounded())
+        if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
+    }
+
     func setAlwaysOnTop(_ onTop: Bool) {
         panel.level = onTop ? .floating : .normal
     }
@@ -56,6 +86,7 @@ final class FloatingSurface {
         view.setScale(scale)
         let size = view.frame.size
         panel.setFrame(NSRect(x: oldFrame.midX - size.width / 2, y: oldFrame.minY, width: size.width, height: size.height), display: true)
+        if placement == .dock { anchorToDock() }
     }
 
     func apply(_ directive: Directive) {
@@ -65,6 +96,13 @@ final class FloatingSurface {
     func tick(dt: Double, watchCursor: Bool, idleSeconds: Double) {
         animator.update(dt: dt)
         guard panel.isVisible else { return }
+
+        // Follow the Dock if it's resized, moved or hidden.
+        let now = Date()
+        if placement == .dock, !view.isDragging, now.timeIntervalSince(lastAnchorCheck) > 2 {
+            lastAnchorCheck = now
+            anchorToDock()
+        }
 
         // Eyes follow the mouse cursor.
         let mouse = NSEvent.mouseLocation
@@ -86,14 +124,37 @@ final class FloatingSurface {
 
     // Called by the view.
     func poked() { companion?.interact(.poke) }
+    func bubbleClicked() { companion?.floatingBubbleClicked() }
     func pickedUp() { companion?.interact(.pickUp) }
     func dropped(held: Double) {
         companion?.interact(.drop(heldSeconds: held))
-        companion?.floatingMoved(to: panel.frame.origin)
+        companion?.floatingMoved(self)
     }
     func menu() -> NSMenu? { companion?.makeMenu() }
     func move(by delta: CGPoint) {
-        panel.setFrameOrigin(CGPoint(x: panel.frame.origin.x + delta.x, y: panel.frame.origin.y + delta.y))
+        // On the Dock, Aster only slides sideways.
+        let dy = placement == .dock ? 0 : delta.y
+        panel.setFrameOrigin(CGPoint(x: panel.frame.origin.x + delta.x, y: panel.frame.origin.y + dy))
+    }
+}
+
+/// The line Aster stands on in Dock mode: the top edge of a bottom Dock, or
+/// the bottom of the screen if the Dock is hidden or on the side. Read from
+/// the screen's reserved area — no permissions needed.
+enum DockLine {
+    struct Line {
+        var y: CGFloat
+        var minX: CGFloat
+        var maxX: CGFloat
+    }
+
+    static func current() -> Line {
+        let screens = NSScreen.screens
+        let docked = screens.first { $0.visibleFrame.minY > $0.frame.minY + 1 }
+        guard let screen = docked ?? screens.first else { return Line(y: 0, minX: 0, maxX: 800) }
+        let orientation = CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String ?? "bottom"
+        let y = orientation == "bottom" ? screen.visibleFrame.minY : screen.frame.minY
+        return Line(y: y, minX: screen.frame.minX, maxX: screen.frame.maxX)
     }
 }
 
@@ -119,15 +180,17 @@ final class FloatingView: NSView {
     let animator: Animator
     weak var surface: FloatingSurface?
     private var scale: CGFloat
+    private let artWidth: Int
     private var lastFrame: CharacterFrame?
     private var lastBubble: String?
     private var mouseDownAt: CGPoint?
     private var grabbed = false
     private(set) var isDragging = false
 
-    init(animator: Animator, scale: CGFloat) {
+    init(animator: Animator, scale: CGFloat, artWidth: Int) {
         self.animator = animator
         self.scale = scale
+        self.artWidth = artWidth
         super.init(frame: .zero)
         setScale(scale)
     }
@@ -138,7 +201,7 @@ final class FloatingView: NSView {
 
     func setScale(_ s: CGFloat) {
         scale = s
-        setFrameSize(NSSize(width: CGFloat(FloatingSurface.artWidth) * s,
+        setFrameSize(NSSize(width: CGFloat(artWidth) * s,
                             height: FloatingSurface.bubbleArea + CGFloat(FloatingSurface.artHeight) * s))
         lastFrame = nil
         needsDisplay = true
@@ -186,8 +249,8 @@ final class FloatingView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         let f = lastFrame ?? animator.frame()
-        let pixels = SpriteRenderer.scene(f, groundTop: animator.stage.groundTop, outline: true)
-        PixelPainter.draw(pixels, in: ctx, origin: stageOrigin, scale: scale, dark: isDark)
+        PixelPainter.drawScene(f, groundTop: animator.stage.groundTop, outline: true, in: ctx, origin: stageOrigin,
+                               unitScale: scale, dark: isDark)
 
         bubbleRect = .zero
         guard let text = lastBubble else { return }
@@ -264,7 +327,7 @@ final class FloatingView: NSView {
         } else if characterRect().insetBy(dx: -4, dy: -4).contains(convert(event.locationInWindow, from: nil)) {
             surface?.poked()
         } else if bubbleRect.contains(convert(event.locationInWindow, from: nil)) {
-            surface?.poked()
+            surface?.bubbleClicked()
         }
         mouseDownAt = nil
     }

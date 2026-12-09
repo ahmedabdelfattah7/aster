@@ -73,7 +73,10 @@ final class AlertsController {
         // Between alerts: rotate the encouraging phrases.
         if top == nil, now.timeIntervalSince(lastRotation) >= config.rotatePhrasesEverySeconds {
             lastRotation = now
-            currentPhrase = deck.next(from: phrasesFile?.value?.phrases.map(\.text) ?? [], using: &rng)
+            let mine = phrasesFile?.value?.phrases.map(\.text) ?? []
+            let useAI = (companion?.ai?.isReady ?? false) && (companion?.settings.aiFreshPhrases ?? false)
+            let fresh = useAI ? companion?.ai?.freshPhrases ?? [] : []
+            currentPhrase = deck.next(from: mine + fresh, using: &rng)
             companion?.touchBar?.setPhrase(currentPhrase)
         }
     }

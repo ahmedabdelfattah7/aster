@@ -314,7 +314,8 @@ final class BehaviorEngineTests: XCTestCase {
         let e = engine(at: now) { $0.doNotDisturbUntil = now.addingTimeInterval(3600) }
         for _ in 0..<200 {
             let action = e.chooseAction(now)!
-            XCTAssertTrue([.lookAround, .twinkle, .nod].contains(action), "\(action) is too loud for DND")
+            XCTAssertTrue([.lookAround, .twinkle, .nod, .phone].contains(action), "\(action) is too loud for DND")
+            XCTAssertFalse(action.isBig)
         }
     }
 

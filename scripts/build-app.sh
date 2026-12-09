@@ -2,7 +2,7 @@
 # Builds Aster.app from the Swift package.
 #
 #   ./scripts/build-app.sh            # build → build/Aster.app
-#   ./scripts/build-app.sh --install  # …and copy to ~/Applications
+#   ./scripts/build-app.sh --install  # …and move it to ~/Applications
 #   ./scripts/build-app.sh --run      # …and launch it
 #
 # Signing: ad-hoc by default. macOS ties privacy permissions (Automation,
@@ -14,6 +14,7 @@ set -euo pipefail
 
 ROOT="${0:A:h:h}"
 cd "$ROOT"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
 INSTALL=0
 RUN=0
@@ -55,12 +56,15 @@ if (( INSTALL )); then
   mkdir -p "$HOME/Applications"
   if pgrep -xq Aster; then osascript -e 'quit app id "dev.aster.companion"' 2>/dev/null || pkill -x Aster || true; sleep 1; fi
   rm -rf "$DEST"
-  cp -R "$APP" "$DEST"
+  # Move, don't copy: a second Aster.app left in build/ shows up in Spotlight
+  # and Launchpad as a duplicate.
+  "$LSREGISTER" -u "$APP" 2>/dev/null || true
+  mv "$APP" "$DEST"
   APP="$DEST"
 fi
 
 # Register the aster:// URL scheme with Launch Services.
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" || true
+"$LSREGISTER" -f "$APP" || true
 
 if (( RUN )); then
   if pgrep -xq Aster; then pkill -x Aster || true; sleep 1; fi

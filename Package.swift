@@ -11,6 +11,7 @@
 //   AsterAwareness  – what Aster *notices*: frontmost app, idle time, tests, sessions.
 //   AsterBehavior   – what Aster *decides*: the brain / behavior scheduler.
 //   AsterAlerts     – your own timed alerts (alerts.json) and phrases.json.
+//   AsterAI         – optional Groq client: fresher lines and reactions.
 //   Aster           – the macOS app: Touch Bar, floating companion, menu, settings.
 //
 import PackageDescription
@@ -31,11 +32,12 @@ let package = Package(
             dependencies: ["AsterCharacter", "AsterStorage", "AsterAwareness"]
         ),
         .target(name: "AsterAlerts"),
+        .target(name: "AsterAI"),
         .executableTarget(
             name: "Aster",
             dependencies: [
                 "AsterCharacter", "AsterAnimation", "AsterStorage",
-                "AsterAwareness", "AsterBehavior", "AsterAlerts",
+                "AsterAwareness", "AsterBehavior", "AsterAlerts", "AsterAI",
             ],
             linkerSettings: [
                 .linkedFramework("AppKit"),
@@ -49,7 +51,7 @@ let package = Package(
             name: "AsterTests",
             dependencies: [
                 "AsterCharacter", "AsterAnimation", "AsterStorage",
-                "AsterAwareness", "AsterBehavior", "AsterAlerts",
+                "AsterAwareness", "AsterBehavior", "AsterAlerts", "AsterAI",
             ]
         ),
     ],

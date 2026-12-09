@@ -1,6 +1,33 @@
 import Combine
 import Foundation
 
+/// Where Aster lives.
+public enum Home: String, Codable, CaseIterable, Sendable {
+    /// Touch Bar if this Mac has one, otherwise on the Dock.
+    case auto
+    case touchBar
+    case dock
+    case both
+
+    public var displayName: String {
+        switch self {
+        case .auto: "Automatic"
+        case .touchBar: "Touch Bar"
+        case .dock: "On the Dock"
+        case .both: "Touch Bar + Dock"
+        }
+    }
+}
+
+/// How the desktop Aster is placed.
+public enum FloatingPlacement: String, Codable, CaseIterable, Sendable {
+    /// Standing on top of the Dock, walking along it.
+    case dock
+    /// Anywhere you drag it.
+    case free
+}
+
+/// Older setting, kept only to migrate existing settings.json files.
 public enum FloatingMode: String, Codable, CaseIterable, Sendable {
     /// Only when there's no usable Touch Bar.
     case auto
@@ -23,7 +50,12 @@ public struct AsterSettings: Codable, Equatable, Sendable {
     /// Keep the stage open so alerts and phrases are always visible.
     public var touchBarPinned = false
 
+    /// Where Aster lives: Touch Bar, Dock or both.
+    public var home: Home = .auto
     // Floating companion
+    public var floatingPlacement: FloatingPlacement = .dock
+    /// Where along the Dock Aster stands (0 = left edge, 1 = right edge).
+    public var dockPosition: Double = 0.62
     public var floatingMode: FloatingMode = .auto
     public var floatingAlwaysOnTop = true
     /// Points per art pixel (3…7).
@@ -59,6 +91,15 @@ public struct AsterSettings: Codable, Equatable, Sendable {
     /// Opt-in: read the active browser tab's host (needs Automation permission).
     public var browserAwareness = false
 
+    // AI (Groq) — the key itself is in the Keychain, never here.
+    public var aiEnabled = true
+    public var aiModel = "openai/gpt-oss-120b"
+    /// "egyptian", "english" or "arabic".
+    public var aiLanguage = "egyptian"
+    public var aiMaxPerHour = 20
+    /// Ask for a fresh batch of ticker phrases once a day.
+    public var aiFreshPhrases = true
+
     // Notes
     /// nil = ~/Library/Application Support/Aster/notes.md
     public var notesPath: String?
@@ -76,11 +117,13 @@ public struct AsterSettings: Codable, Equatable, Sendable {
     // Lenient decoding: every key optional.
     private enum CodingKeys: String, CodingKey {
         case touchBarEnabled, touchBarPopOut, touchBarAutoCollapse, touchBarEscButton, touchBarPinned
+        case home, floatingPlacement, dockPosition
         case floatingMode, floatingAlwaysOnTop, floatingScale, floatingX, floatingY
         case autonomous, activityLevel, chattiness, remindersEnabled, reminderIntervalMinutes
         case sleepAfterIdleMinutes, quietHoursEnabled, quietStart, quietEnd, doNotDisturbUntil, meetingMode
         case awarenessEnabled, reactToApps, reactToMusic, trackCodingSessions, detectTests, watchCursor, browserAwareness
         case notesPath, hotkeysEnabled
+        case aiEnabled, aiModel, aiLanguage, aiMaxPerHour, aiFreshPhrases
     }
 
     public init(from decoder: Decoder) throws {
@@ -95,6 +138,16 @@ public struct AsterSettings: Codable, Equatable, Sendable {
         touchBarEscButton = v(.touchBarEscButton, d.touchBarEscButton)
         touchBarPinned = v(.touchBarPinned, d.touchBarPinned)
         floatingMode = v(.floatingMode, d.floatingMode)
+        // Migrate older files: derive `home` from the old switches.
+        if let saved = try? c.decodeIfPresent(Home.self, forKey: .home) {
+            home = saved
+        } else if !touchBarEnabled {
+            home = .dock
+        } else {
+            home = floatingMode == .always ? .both : (floatingMode == .never ? .touchBar : .auto)
+        }
+        floatingPlacement = v(.floatingPlacement, d.floatingPlacement)
+        dockPosition = min(1, max(0, v(.dockPosition, d.dockPosition)))
         floatingAlwaysOnTop = v(.floatingAlwaysOnTop, d.floatingAlwaysOnTop)
         floatingScale = min(7, max(3, v(.floatingScale, d.floatingScale)))
         floatingX = try? c.decodeIfPresent(Double.self, forKey: .floatingX)
@@ -119,6 +172,11 @@ public struct AsterSettings: Codable, Equatable, Sendable {
         browserAwareness = v(.browserAwareness, d.browserAwareness)
         notesPath = try? c.decodeIfPresent(String.self, forKey: .notesPath)
         hotkeysEnabled = v(.hotkeysEnabled, d.hotkeysEnabled)
+        aiEnabled = v(.aiEnabled, d.aiEnabled)
+        aiModel = v(.aiModel, d.aiModel)
+        aiLanguage = v(.aiLanguage, d.aiLanguage)
+        aiMaxPerHour = min(120, max(1, v(.aiMaxPerHour, d.aiMaxPerHour)))
+        aiFreshPhrases = v(.aiFreshPhrases, d.aiFreshPhrases)
     }
 }
 

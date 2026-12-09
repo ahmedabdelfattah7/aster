@@ -4,12 +4,12 @@
 /// The faces Aster can make. Each maps to a distinct pixel-art face.
 public enum Face: String, CaseIterable, Codable, Sendable, Identifiable {
     case neutral, happy, sleeping, confused, surprised, thinking, laughing, annoyed
-    case celebrating, working, bored, nervous, serious, disappointed, dizzy, love
+    case celebrating, working, bored, nervous, serious, disappointed, dizzy, love, sleepy
 
     public var id: String { rawValue }
 
     public var displayName: String {
-        rawValue.prefix(1).uppercased() + rawValue.dropFirst()
+        self == .love ? "Stoked" : rawValue.prefix(1).uppercased() + rawValue.dropFirst()
     }
 
     public var emoji: String {
@@ -29,7 +29,8 @@ public enum Face: String, CaseIterable, Codable, Sendable, Identifiable {
         case .serious: "😐"
         case .disappointed: "😞"
         case .dizzy: "😵"
-        case .love: "😍"
+        case .love: "🤩"
+        case .sleepy: "😪"
         }
     }
 }
@@ -103,6 +104,7 @@ public struct Outfit: Equatable, Codable, Sendable {
 public enum CharacterAction: String, CaseIterable, Codable, Sendable {
     case lookAround, hop, wander, stretch, yawn, dance, spin, sneeze, peekaboo
     case chaseBug, wave, facepalm, faint, shiver, nod, headShake, celebrate, twinkle, levitate
+    case phone, sideEye
 
     public var displayName: String {
         switch self {
@@ -125,6 +127,8 @@ public enum CharacterAction: String, CaseIterable, Codable, Sendable {
         case .celebrate: "Celebrate"
         case .twinkle: "Twinkle"
         case .levitate: "Levitate"
+        case .phone: "Check phone"
+        case .sideEye: "Side-eye"
         }
     }
 
@@ -149,6 +153,8 @@ public enum CharacterAction: String, CaseIterable, Codable, Sendable {
         case .celebrate: "🎉"
         case .twinkle: "✨"
         case .levitate: "🛸"
+        case .phone: "📱"
+        case .sideEye: "🙄"
         }
     }
 
@@ -162,7 +168,7 @@ public enum CharacterAction: String, CaseIterable, Codable, Sendable {
 
     /// Tricks offered to the user in menus.
     public static let tricks: [CharacterAction] = [
-        .dance, .hop, .wave, .spin, .stretch, .peekaboo, .chaseBug, .sneeze, .twinkle, .celebrate, .levitate,
+        .celebrate, .dance, .sideEye, .phone, .levitate, .stretch, .peekaboo, .chaseBug, .sneeze, .twinkle,
     ]
 }
 
@@ -182,11 +188,26 @@ public struct Speech: Equatable, Sendable {
     public var style: SpeechStyle
     /// How long the bubble stays up, in seconds.
     public var duration: Double
+    /// Plain-English description of the situation ("the user's tests
+    /// passed"). Lets the optional AI write a fresh line; nil = say as is.
+    public var context: String?
+    /// An example of the vibe for the AI, in Aster's own built-in words.
+    /// Set when `text` is the user's own line, which never leaves the Mac;
+    /// nil = `text` itself is safe to show the AI.
+    public var toneExample: String?
 
-    public init(_ text: String, style: SpeechStyle = .reaction, duration: Double? = nil) {
+    public init(_ text: String, style: SpeechStyle = .reaction, duration: Double? = nil, context: String? = nil,
+                toneExample: String? = nil) {
         self.text = text
         self.style = style
         self.duration = duration ?? Speech.readingTime(for: text)
+        self.context = context
+        self.toneExample = toneExample
+    }
+
+    /// Same speech with different words (reading time recalculated).
+    public func rewritten(_ newText: String) -> Speech {
+        Speech(newText, style: style, duration: nil, context: nil)
     }
 
     /// Long enough to read comfortably, short enough to not linger.

@@ -58,12 +58,12 @@ enum Gallery {
 
         let fps = 10.0
         let script: [(Double, [Directive])] = [
-            (0.2, [.perform(.wave), .say(Speech("Hi! I live in your Touch Bar now.", duration: 2.6))]),
+            (0.2, [.perform(.wave), .say(Speech("Yo. I live in your Touch Bar now.", duration: 2.6))]),
             (3.0, [.walk(to: 0.14)]),
             (5.2, [.wear(.glasses), .wear(.laptop), .mood(.working), .perform(.nod),
-                   .say(Speech("Xcode! Let me find my reading glasses.", duration: 3))]),
-            (8.6, [.remove(.hands), .mood(.nervous), .burst(.sweat), .say(Speech("Tests running… I can't watch.", duration: 2.6))]),
-            (11.6, [.mood(.happy), .perform(.celebrate), .say(Speech("All green! Ship it!", style: .reaction, duration: 2.6))]),
+                   .say(Speech("Xcode. Glasses on.", duration: 3))]),
+            (8.6, [.remove(.hands), .mood(.nervous), .burst(.sweat), .say(Speech("Tests running. Not nervous. You're nervous.", duration: 2.6))]),
+            (11.6, [.mood(.happy), .perform(.celebrate), .say(Speech("All green. Too easy.", style: .reaction, duration: 2.6))]),
             (14.6, [.remove(.eyes), .perform(.yawn)]),
             (16.4, [.sleep]),
         ]
@@ -127,8 +127,7 @@ enum Gallery {
     }
 
     private static func cell(_ f: CharacterFrame, in ctx: CGContext, at origin: CGPoint, scale: CGFloat, dark: Bool, outline: Bool) {
-        let pixels = SpriteRenderer.scene(f, groundTop: 3, outline: outline)
-        PixelPainter.draw(pixels, in: ctx, origin: origin, scale: scale, dark: dark)
+        PixelPainter.drawScene(f, groundTop: 3, outline: outline, in: ctx, origin: origin, unitScale: scale, dark: dark)
     }
 
     // MARK: Gallery
@@ -145,9 +144,10 @@ enum Gallery {
             ("laptop", Outfit(eyes: .glasses, hands: .laptop)), ("all set", Outfit(eyes: .glasses, head: .headphones, hands: .coffee)),
         ]
         let actions: [(CharacterAction, Double)] = [
-            (.stretch, 1.0), (.yawn, 0.9), (.hop, 0.35), (.wave, 0.3), (.facepalm, 0.8), (.faint, 1.4), (.peekaboo, 2.7), (.dance, 0.5),
+            (.celebrate, 1.4), (.sideEye, 1.0), (.phone, 1.0), (.facepalm, 0.8), (.yawn, 0.9), (.wave, 0.7), (.faint, 1.4), (.dance, 0.7),
         ]
-        let rows = 2 + 1 + 1 + 1
+        let faceRows = (faces.count + cols - 1) / cols
+        let rows = faceRows + 1 + 1 + 1
         let size = NSSize(width: CGFloat(cols) * cellW + 40, height: CGFloat(rows) * cellH + 100)
         png(size: size, scale: 1, to: path, background: NSColor(white: 0.08, alpha: 1)) { ctx in
             label("Aster — faces, outfits and moves", at: CGPoint(x: 20, y: 18), size: 18)
@@ -157,13 +157,13 @@ enum Gallery {
                 label("\(face.emoji) \(face.displayName)", at: CGPoint(x: x + 20, y: y + 118))
             }
             for (i, (name, outfit)) in accessories.enumerated() {
-                let x = 20 + CGFloat(i) * cellW, y = 60 + 2 * cellH
+                let x = 20 + CGFloat(i) * cellW, y = 60 + CGFloat(faceRows) * cellH
                 cell(frame(face: name == "laptop" ? .working : .happy, outfit: outfit), in: ctx, at: CGPoint(x: x + 20, y: y),
                      scale: scale, dark: true, outline: false)
                 label(name, at: CGPoint(x: x + 20, y: y + 118))
             }
             for (i, (action, t)) in actions.enumerated() {
-                let x = 20 + CGFloat(i) * cellW, y = 60 + 3 * cellH
+                let x = 20 + CGFloat(i) * cellW, y = 60 + CGFloat(faceRows + 1) * cellH
                 cell(frame(face: .happy, action: action, at: t), in: ctx, at: CGPoint(x: x + 20, y: y), scale: scale, dark: true, outline: false)
                 label(action.displayName, at: CGPoint(x: x + 20, y: y + 118))
             }
@@ -187,9 +187,11 @@ enum Gallery {
                     $0.apply(.mood(.working)); $0.apply(.wear(.glasses)); $0.apply(.wear(.headphones)); $0.apply(.wear(.laptop))
                 }, seconds: 0.5)),
                 ("Claude opened", live({ $0.apply(.mood(.love)) }, seconds: 0.5)),
+                ("shades drop", live({ $0.apply(.perform(.celebrate)) }, seconds: 0.4)),
+                ("sleepy", live({ $0.apply(.mood(.sleepy)); $0.apply(.wear(.laptop)) }, seconds: 0.5)),
             ]
             for (i, (name, f)) in extras.enumerated() {
-                let x = 20 + CGFloat(i) * cellW, y = 60 + 4 * cellH
+                let x = 20 + CGFloat(i) * cellW, y = 60 + CGFloat(faceRows + 2) * cellH
                 cell(f, in: ctx, at: CGPoint(x: x + 20, y: y), scale: scale, dark: true, outline: false)
                 label(name, at: CGPoint(x: x + 20, y: y + 118))
             }
@@ -228,11 +230,13 @@ enum Gallery {
                     ctx.restoreGState()
                     var f = frame(face: .happy)
                     f.shadow = false
-                    let art: CGFloat = 16
-                    let scale = max(1, floor(rect.width * 0.72 / art))
-                    let ox = rect.midX - 7.5 * scale, oy = rect.midY - 7 * scale - 3 * scale
-                    let pixels = SpriteRenderer.scene(f, groundTop: 3, outline: false)
-                    PixelPainter.draw(pixels, in: ctx, origin: CGPoint(x: ox.rounded(), y: oy.rounded()), scale: scale, dark: true)
+                    // Drawn finer than the icon and scaled down smoothly, so it
+                    // stays clean at every size from 16 px to 1024 px.
+                    let scale = rect.width * 0.72 / 16
+                    let detail = max(8, Int((scale * 2).rounded(.up)))
+                    let raster = SpriteRenderer.characterRaster(f, outline: false, detail: detail)
+                    PixelPainter.draw(raster, in: ctx, origin: CGPoint(x: rect.midX - 7.5 * scale, y: rect.midY - 7 * scale),
+                                      pixelSize: scale / CGFloat(detail), dark: true, smooth: true)
                 }
             }
         }
@@ -247,7 +251,7 @@ enum Gallery {
         animator.apply(.wear(.glasses))
         animator.apply(.walk(to: 0.12))
         for _ in 0..<200 { animator.update(dt: 0.05) }
-        animator.apply(.say(Speech("Xcode! Let me find my reading glasses.", style: .reaction, duration: 10)))
+        animator.apply(.say(Speech("Xcode. Glasses on.", style: .reaction, duration: 10)))
         animator.update(dt: 0.05)
         let stage = StageView(animator: animator, width: TouchBarSurface.stageWidth)
         stage.frame = NSRect(x: 0, y: 0, width: TouchBarSurface.stageWidth, height: 30)

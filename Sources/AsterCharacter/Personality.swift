@@ -1,4 +1,5 @@
-// Aster's built-in voice: curious, playful, a bit sarcastic, occasionally lazy.
+// Aster's built-in voice: a chill, confident coding buddy — witty, a bit
+// sarcastic, minds his business, occasionally judges your code.
 //
 // Every trigger has a pool of lines. Users can add their own lines for any
 // trigger from the notes file with a heading like `# React: xcode`.
@@ -68,14 +69,14 @@ public enum Lines {
 
     static let table: [Trigger: [String]] = [
         .xcode: [
-            "Xcode! Let me find my reading glasses.",
+            "Xcode. Glasses on.",
             "Ah, Xcode. Indexing… still indexing…",
             "Have you tried Clean Build Folder? It's always Clean Build Folder.",
             "Provisioning profiles. My ancient nemesis.",
-            "Swift time. I'll supervise the optionals.",
+            "Swift time. I'll keep an eye on those optionals.",
         ],
         .vscode: [
-            "VS Code! How many extensions are we at now?",
+            "VS Code. How many extensions now, fifty?",
             "Glasses on. Let's write some bugs— I mean features.",
             "Another tab? Bold.",
         ],
@@ -89,8 +90,8 @@ public enum Lines {
             "So many tool windows. So little screen.",
         ],
         .cursor: [
-            "Oh, an AI editor. Should I be worried about my job?",
-            "Pair programming! I'll do the watching part.",
+            "An AI editor. Should I be worried about my job?",
+            "Pair programming. I'll handle the watching part.",
         ],
         .editor: [
             "Code time. I'll supervise.",
@@ -103,22 +104,22 @@ public enum Lines {
             "Green text on black. Very hacker.",
         ],
         .simulator: [
-            "Is that a tiny phone? Adorable.",
-            "The simulator! Shake gesture, anyone?",
+            "Testing on a fake phone. Bold.",
+            "The simulator. Tiny phone, big problems.",
         ],
         .claude: [
-            "Oh hey, family!",
+            "Ah. The big sibling.",
             "Say hi to the big one for me.",
-            "Ooh, asking the expert?",
+            "Asking the expert. Respect.",
             "Claude again? Good choice.",
-            "Tell Claude I said hi. Coral to coral.",
+            "Tell Claude I said what's up.",
         ],
         .claudeOpened: [
-            "Claude's here! My favorite. 🧡",
-            "Oh hey, it's the big sibling!",
-            "Claude just woke up. Ask it something cool.",
-            "Family reunion! Hi Claude!",
-            "Opening Claude? Smart human.",
+            "Claude's here. Respect.",
+            "Big sibling's online.",
+            "Claude's up. Ask it something hard.",
+            "Family's here. Act cool.",
+            "Opening Claude? Smart move.",
         ],
         .antigravity: [
             "Antigravity again. Hold on to something.",
@@ -126,21 +127,21 @@ public enum Lines {
             "Gravity is optional in here.",
         ],
         .antigravityOpened: [
-            "Antigravity! I feel lighter already.",
-            "Whoa, I'm floating! Is that you, Antigravity?",
+            "Antigravity. I feel lighter already.",
+            "Floating. Must be Antigravity.",
             "Gravity? Never heard of her.",
             "Antigravity is open. Nobody look down.",
             "Up, up, and… compiling.",
         ],
         .musicStarted: [
-            "Ooh, {track}! Good pick.",
-            "{artist}? Okay, I'll dance.",
-            "Music on {player}! Headphones: on.",
+            "{track}. Solid pick.",
+            "{artist}? Respect.",
+            "Music on {player}. Headphones up.",
             "Is this a banger? It's a banger.",
             "Coding with music hits different.",
         ],
         .musicTrack: [
-            "Ooh, {track}.",
+            "{track}. Nice.",
             "Now playing: {track}. I approve.",
             "{artist}! You've got taste.",
             "New song, new energy.",
@@ -154,20 +155,20 @@ public enum Lines {
             "Researching, or 'researching'?",
         ],
         .chat: [
-            "Gossip break?",
+            "Chat break. Sure.",
             "Tell them I said hi.",
-            "Is that a 'quick question'? It's never quick.",
+            "A 'quick question'? It's never quick.",
         ],
         .meeting: [
             "Meeting mode. I'll be quiet. Mostly.",
             "Shh. I'm on mute too.",
         ],
         .music: [
-            "Ooh, is this a banger?",
-            "Music! Permission to dance?",
+            "Okay, this one slaps.",
+            "Music on. Vibes acquired.",
         ],
         .video: [
-            "Movie time? Pass the popcorn.",
+            "Movie break. Fair.",
         ],
         .design: [
             "Make the button bigger. Trust me.",
@@ -181,10 +182,10 @@ public enum Lines {
             "Looking for something?",
         ],
         .notesApp: [
-            "Writing things down? Smart human.",
+            "Writing it down. Smart.",
         ],
         .youtube: [
-            "YouTube? …I'm not mad. Just disappointed.",
+            "YouTube. Sure. I'll just wait here.",
             "One video. Just one. Right?",
             "Is this a tutorial? It better be a tutorial.",
         ],
@@ -219,7 +220,7 @@ public enum Lines {
             "There you are! I counted the pixels while you were gone.",
         ],
         .bored: [
-            "Bored. Entertain me.",
+            "Bored. Do something interesting.",
             "So… what are we doing?",
             "I've counted all 2170 Touch Bar pixels. Twice.",
         ],
@@ -240,14 +241,14 @@ public enum Lines {
             "Cmd-Tab Olympics? Gold medal.",
         ],
         .testsStarted: [
-            "Tests running… I can't watch.",
-            "Fingers crossed. I don't have fingers.",
-            "Ooh, tests. Nervous.",
+            "Tests running. Not nervous. You're nervous.",
+            "Fingers crossed. Metaphorically.",
+            "Tests. Let's see what you've got.",
         ],
         .testsPassed: [
             "All green! Ship it!",
-            "Tests passed! I never doubted you.",
-            "Green! Do a little dance.",
+            "Green. Never doubted you. Mostly.",
+            "All green. Too easy.",
         ],
         .testsFailed: [
             "It's fine. Everything is fine.",
@@ -260,31 +261,31 @@ public enum Lines {
             "Tests done! I'm choosing to believe they passed.",
         ],
         .buildPassed: [
-            "Build succeeded! Look at that.",
+            "Build's green. Look at you.",
         ],
         .buildFailed: [
             "The compiler has… feedback.",
             "Build failed. Have you tried a semicolon?",
         ],
         .commit: [
-            "Committed! No take-backs.",
+            "Committed. No take-backs.",
             "Another commit for the history books.",
             "Commit message: 'fix stuff'? I'm not judging.",
         ],
         .taskDone: [
-            "Done: {task}! 🎉",
-            "Checked off '{task}'. Look at you go!",
+            "{task}: done. Clean.",
+            "Checked off '{task}'. Respect.",
         ],
         .poke: [
-            "Hehe.",
-            "That tickles!",
-            "Yes?",
-            "Boop.",
+            "Yo.",
+            "Easy, man.",
+            "Sup?",
+            "…can I help you?",
         ],
         .pokeSpam: [
-            "Hey!",
+            "Bro.",
             "Personal space, please.",
-            "I bite. Not really. Maybe.",
+            "Keep poking. See what happens.",
         ],
         .pokeOverload: [
             "Everything is spinning…",
@@ -296,9 +297,9 @@ public enum Lines {
             "Wha—? I'm up! I'm up.",
         ],
         .pickedUp: [
-            "Whoa! Put me down!",
-            "I can fly!",
-            "Wheee!",
+            "Bro. Put me down.",
+            "Okay, I'm airborne. Cool.",
+            "Smooth ride, I guess.",
         ],
         .dropped: [
             "Oof.",
@@ -306,12 +307,12 @@ public enum Lines {
             "I meant to do that.",
         ],
         .hello: [
-            "Hi! I live here now.",
-            "Hello! Did you miss me?",
+            "Yo. I live here now.",
+            "Back on the bar. Miss me?",
             "Aster online. Ready to judge your code.",
         ],
         .morning: [
-            "Good morning! Coffee first.",
+            "Morning. Caffeine first, code later.",
             "Morning! Today's bugs won't fix themselves.",
         ],
         .lunch: [
@@ -327,10 +328,10 @@ public enum Lines {
             "Are we shipping this or what?",
         ],
         .goodnight: [
-            "Quiet hours. Goodnight!",
+            "Quiet hours. Hood up. Night.",
         ],
         .goodMorningAfterQuiet: [
-            "Rise and shine!",
+            "Morning. Let's go.",
         ],
         .quip: [
             "I wonder what the Esc key does.",
@@ -339,10 +340,10 @@ public enum Lines {
             "Do you ever think about pixels?",
             "I counted your open tabs. Don't ask.",
             "Fun fact: I'm made of 140 pixels.",
-            "*hums in 8-bit*",
+            "*nods to the beat*",
             "If you need me, I'll be here. Obviously. I live here.",
             "Your code looks great. From here. I can't actually see it.",
-            "I'm watching. Supportively.",
+            "I'm watching. Quietly judging.",
         ],
         .sleepTalk: [
             "…no… not another merge conflict…",
@@ -353,7 +354,7 @@ public enum Lines {
             "Peekaboo!",
         ],
         .bugCaught: [
-            "Got it! One less bug.",
+            "Got it. One less bug.",
             "Bug squashed. You're welcome.",
         ],
         .bugEscaped: [
@@ -363,13 +364,13 @@ public enum Lines {
             "No reminders in your notes. Lucky you.",
         ],
         .timerSet: [
-            "Okay! I'll remind you in {minutes} min.",
+            "Got it. {minutes} min.",
         ],
         .timerDone: [
             "⏰ {task}",
         ],
         .systemWake: [
-            "Oh! Morning already? Or whatever time it is.",
+            "Back already? Cool.",
         ],
     ]
 }

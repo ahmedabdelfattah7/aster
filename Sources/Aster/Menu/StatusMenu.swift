@@ -1,6 +1,7 @@
 import AppKit
 import AsterBehavior
 import AsterCharacter
+import AsterStorage
 
 /// Menu bar item: the control panel. Also used as the right-click menu of
 /// the floating companion.
@@ -113,7 +114,20 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             menu.addItem(action("Open Touch Bar Stage", key: "t", mods: [.control, .option]) { c.touchBar?.expand(auto: false) })
             menu.addItem(toggle("Keep Stage Open", on: s.touchBarPinned) { c.settingsStore.update { $0.touchBarPinned.toggle() } })
         }
-        menu.addItem(toggle("Floating Companion", on: c.floating != nil, key: "f", mods: [.control, .option]) { c.toggleFloating() })
+        let homes = NSMenu()
+        let choices: [Home] = c.touchBarAvailable ? Home.allCases : [.dock]
+        for home in choices {
+            let item = action(home.displayName) { c.setHome(home) }
+            let current = c.touchBarAvailable ? s.home : .dock
+            item.state = current == home ? .on : .off
+            homes.addItem(item)
+        }
+        homes.addItem(.separator())
+        homes.addItem(toggle("Stand on the Dock", on: s.floatingPlacement == .dock) {
+            c.settingsStore.update { $0.floatingPlacement = $0.floatingPlacement == .dock ? .free : .dock }
+        })
+        menu.addItem(submenu("Lives In", homes))
+        menu.addItem(toggle("Show on Desktop", on: c.floating != nil, key: "f", mods: [.control, .option]) { c.toggleFloating() })
         if c.floating != nil {
             menu.addItem(toggle("Keep on Top", on: s.floatingAlwaysOnTop) {
                 c.settingsStore.update { $0.floatingAlwaysOnTop.toggle() }
@@ -125,6 +139,17 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(action("Reveal Notes in Finder") { c.revealNotes() })
         menu.addItem(action("Reload Notes") { c.reloadNotes() })
         menu.addItem(action("Open Alerts File") { c.openAlertsFile() })
+        if let ai = c.ai, ai.hasKey {
+            menu.addItem(.separator())
+            menu.addItem(toggle("AI Lines (Groq)", on: s.aiEnabled) { c.settingsStore.update { $0.aiEnabled.toggle() } })
+            if s.aiEnabled {
+                menu.addItem(action("Refresh Phrases with AI") {
+                    ai.refreshPhrasesIfStale(force: true) { result in
+                        if case .success(let n) = result { c.interact(.say("\(n) fresh phrases, straight from the oven.")) }
+                    }
+                })
+            }
+        }
         menu.addItem(action("Open Phrases File") { c.openPhrasesFile() })
         menu.addItem(.separator())
         if LaunchAtLogin.isAvailable {
