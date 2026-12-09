@@ -3,3 +3,16 @@ build/
 .swiftpm/
 *.xcodeproj/
 .DS_Store
+
+# Your own alerts, notes, phrases and settings live in
+# ~/Library/Application Support/Aster/ and never belong in this repo.
+# If you copy them here to edit or test, git still won't pick them up.
+/alerts.json
+/alerts-state.json
+/phrases.json
+/ai-phrases.json
+/notes.md
+/settings.json
+/private/
+*.private.json
+*.private.md

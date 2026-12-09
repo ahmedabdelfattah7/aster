@@ -9,13 +9,13 @@ final class AlertsTests: XCTestCase {
         return try JSONDecoder().decode(AlertsConfig.self, from: data)
     }
 
-    /// A real-world daily schedule (Cairo time) with neutral labels.
+    /// A made-up daily schedule (Cairo time) with neutral labels.
     private func fixture() throws -> AlertsConfig {
         try config("""
         {"timezone": "Africa/Cairo", "repeatEveryMinutes": 15, "maxRepeats": 4, "alerts": [
           {"id": "meds-heads-up", "label": "Heads-up", "time": ["09:50", "21:50"], "priority": 2, "group": "meds"},
           {"id": "meds-morning", "label": "Dose 1", "time": "10:00", "priority": 3, "group": "meds"},
-          {"id": "meds-afternoon", "label": "Dose 2", "time": "15:00", "priority": 3, "group": "meds"},
+          {"id": "dose-midday", "label": "Dose 2", "time": "15:00", "priority": 3, "group": "meds"},
           {"id": "meds-evening", "label": "Dose 3", "time": "22:00", "priority": 3, "group": "meds"},
           {"id": "arrived-at-work", "label": "At work?", "every": 60, "from": "08:00", "to": "12:00",
            "days": ["sun", "mon", "tue", "wed", "thu"], "doneEndsDay": true, "priority": 1},

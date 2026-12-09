@@ -42,6 +42,7 @@ Touch Bar get Aster standing on top of the Dock instead, and on a Touch Bar Mac 
 - [Install](#install)
 - [Meet Aster](#meet-aster)
 - [Using Aster](#using-aster)
+- [Make it yours: your own notes and alerts](#make-it-yours-your-own-notes-and-alerts)
 - [Your notes file](#your-notes-file)
 - [Alerts & phrases](#alerts--phrases)
 - [Free AI with Groq (optional)](#free-ai-with-groq-optional)
@@ -244,6 +245,88 @@ In both placements:
 > 🥚 **Easter eggs:** poke Aster seven times in a row, wake it from a nap, hold it in the air for a
 > while, or leave it alone long enough that it goes bug-hunting.
 
+## Make it yours: your own notes and alerts
+
+Your reminders, medicines, alarms and sentences live in **your own files on your Mac**, not in this
+repo. On first launch Aster copies a few generic examples into this folder, and from then on the
+files are yours:
+
+```text
+~/Library/Application Support/Aster/
+```
+
+| File | What's in it | Open it from the menu bar icon |
+|---|---|---|
+| `notes.md` | reminders, to-dos, funny and motivational sentences, `# React:` lines | **Open Notes File** (<kbd>⌃</kbd><kbd>⌥</kbd><kbd>N</kbd>) |
+| `alerts.json` | timed alerts: medicines, water, daily goals | **Open Alerts File** |
+| `phrases.json` | the phrases that rotate on the Touch Bar between alerts | **Open Phrases File** |
+| `settings.json` | everything in Settings (edit it through Settings instead) | Settings… |
+
+> [!IMPORTANT]
+> **These files never go to git.** They're outside the repo folder, so `git add`, `git pull` and
+> rebuilding Aster never touch them, and updates never overwrite them. The repo only ships generic
+> examples in `Support/defaults/`. If you ever copy one of your files into the repo folder to
+> edit it, `.gitignore` keeps `alerts.json`, `notes.md`, `phrases.json` and `settings.json` there
+> out of git too. Your Groq key is in the Keychain, not in any file.
+
+### Add a note or reminder
+
+1. Menu bar icon → **Open Notes File**. It opens in your default text editor.
+2. Add a line starting with `- ` under a heading, and save:
+
+   ```markdown
+   # My Notes
+   - Stretch your back.
+   - Call the bank @at 11:30
+   - Drink some water. @every 60m
+   - [ ] Send the invoice
+
+   # Funny Sentences
+   - Ctrl+Z is my love language.
+   ```
+
+3. That's it: Aster reloads the file the moment you save. Plain lines are said now and then,
+   `@at` and `@every` lines become timed reminders, and checking off a `- [ ]` task makes him
+   celebrate. The full syntax is in [Your notes file](#your-notes-file).
+
+### Add an alert or a medicine
+
+Use an alert (instead of a note) for anything that must not be missed: it shows a colored banner
+with a **Done** button, sends a macOS notification with sound, and comes back every 15 minutes (up to 4 times)
+until you press Done.
+
+1. Menu bar icon → **Open Alerts File**.
+2. Add your alert inside the `"alerts": [ … ]` list. Put a comma between alerts:
+
+   ```json
+   { "id": "vitamin-d", "label": "Vitamin D 💊", "time": "09:00",
+     "days": "daily", "color": "#E5484D", "group": "meds", "enabled": true },
+   { "id": "evening-pill", "label": "Evening pill 💊", "time": ["21:00"],
+     "days": ["sun", "mon", "tue", "wed", "thu"], "group": "meds", "enabled": true }
+   ```
+
+   - `id`: any unique name, no spaces. `label`: what the banner says (Arabic and emoji are fine).
+   - `time`: one time or a list, 24-hour, in the file's `timezone`. Or use `every` + `from` + `to`
+     for repeating checks like water.
+   - Give all your doses the same `group` so an unanswered dose never runs into the next one.
+3. Save. Aster reloads the file immediately. If the JSON has a mistake (usually a missing comma),
+   Aster keeps your last working version, so nothing is lost. Fix it and save again.
+4. To pause an alert without deleting it, set `"enabled": false`.
+
+All the keys are explained in [alerts.json](#alertsjson). To try a new setup without touching your
+real alerts, point Aster at a test folder: see [Development](#development).
+
+### Add your own phrases
+
+Menu bar icon → **Open Phrases File**, then add strings to the `"phrases"` list, for example
+`"يلا، آخر task وبعدين break"`. They rotate on the Touch Bar between alerts.
+
+### Back up or move to a new Mac
+
+Copy the whole `~/Library/Application Support/Aster/` folder. On the new Mac, install Aster, quit it,
+put the folder back, and start Aster again. The Groq key isn't in the folder: paste it again in
+Settings → AI.
+
 ## Your notes file
 
 Aster reads a plain Markdown file that it creates on first launch:
@@ -353,7 +436,7 @@ good version and logs the error.
       "days": "daily", "color": "#F5A524", "priority": 2, "group": "meds", "enabled": true },
     { "id": "meds-morning", "label": "Morning medicine 💊", "time": "10:00",
       "days": "daily", "color": "#E5484D", "priority": 3, "group": "meds", "enabled": true },
-    { "id": "arrived-at-work", "label": "وصلت الشغل؟", "every": 60, "from": "08:00", "to": "12:00",
+    { "id": "arrived-at-work", "label": "Made it to work?", "every": 60, "from": "08:00", "to": "12:00",
       "days": ["sun", "mon", "tue", "wed", "thu"], "doneEndsDay": true, "enabled": true },
     { "id": "water", "label": "اشرب مياه 💧", "every": 15, "from": "09:00", "to": "22:00",
       "days": "daily", "color": "#3E9BFF", "enabled": true }
